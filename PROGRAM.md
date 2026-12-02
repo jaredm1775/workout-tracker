@@ -69,7 +69,6 @@ The app's "Next" chip is always the day after your most recently finished sessio
 | Cable lateral raise | 2 × 12–15 | 1:15 | DB lateral, machine lateral |
 | Overhead cable triceps extension | 2 × 10–15 | 1:30 | Skullcrusher |
 | Single-arm cable triceps extension | 1 × 10–15 / side | 1:15 | Triceps pushdown |
-| Dumbbell reverse wrist curl | 2 × 12–20 | 1:00 | Cable reverse wrist curl |
 
 ## Pull (Size) — Back & biceps
 
@@ -187,7 +186,7 @@ These stay the same every block: leg extension, lying leg curl on Legs, hip addu
 ## What changed (Dec 2026)
 
 - Size-day compounds (incline Smith press, flat machine press, lat pulldown, chest-supported row, hack squat) now use 8–10 reps instead of 8–12.
-- Added forearm work at the end of each size day: reverse wrist curls on Push, reverse curls on Pull, wrist curls on Legs.
+- Added forearm work twice a week, at the end of Pull (reverse curls) and Legs (wrist curls).
 
 ## What changed (Nov 2026)
 

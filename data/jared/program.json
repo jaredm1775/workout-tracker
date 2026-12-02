@@ -94,20 +94,6 @@
           "alternatives": [
             { "id": "triceps-pushdown-a", "name": "Triceps pushdown", "laterality": "bilateral" }
           ]
-        },
-        {
-          "id": "reverse-wrist-curl",
-          "name": "Dumbbell reverse wrist curl",
-          "sets": 2,
-          "repMin": 12,
-          "repMax": 20,
-          "restSeconds": 60,
-          "incrementLb": 2.5,
-          "progression": "topSet",
-          "notes": "Forearms on a bench, palms down. Full range, slow on the way down.",
-          "alternatives": [
-            { "id": "cable-reverse-wrist-curl", "name": "Cable reverse wrist curl" }
-          ]
         }
       ]
     },
