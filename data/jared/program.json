@@ -94,6 +94,21 @@
           "alternatives": [
             { "id": "triceps-pushdown-a", "name": "Triceps pushdown", "laterality": "bilateral" }
           ]
+        },
+        {
+          "id": "wrist-curl",
+          "name": "Dumbbell wrist curl",
+          "sets": 2,
+          "repMin": 12,
+          "repMax": 20,
+          "restSeconds": 60,
+          "incrementLb": 2.5,
+          "progression": "topSet",
+          "notes": "Forearms on a bench, palms up. Let the weight roll to your fingertips, then curl it up.",
+          "alternatives": [
+            { "id": "cable-wrist-curl", "name": "Cable wrist curl" },
+            { "id": "behind-back-wrist-curl", "name": "Behind-the-back barbell wrist curl", "incrementLb": 5 }
+          ]
         }
       ]
     },
@@ -172,21 +187,6 @@
           "alternatives": [
             { "id": "hammer-curl", "name": "Dumbbell hammer curl" }
           ]
-        },
-        {
-          "id": "cable-reverse-curl",
-          "name": "Cable reverse curl",
-          "sets": 2,
-          "repMin": 10,
-          "repMax": 15,
-          "restSeconds": 75,
-          "incrementLb": 2.5,
-          "progression": "topSet",
-          "notes": "Palms down, elbows pinned to your sides.",
-          "alternatives": [
-            { "id": "ez-reverse-curl", "name": "EZ-bar reverse curl" },
-            { "id": "db-reverse-curl", "name": "Dumbbell reverse curl" }
-          ]
         }
       ]
     },
@@ -251,21 +251,6 @@
           "incrementLb": 10,
           "progression": "topSet",
           "notes": "Full stretch at the bottom, pause 1 second."
-        },
-        {
-          "id": "wrist-curl",
-          "name": "Dumbbell wrist curl",
-          "sets": 2,
-          "repMin": 12,
-          "repMax": 20,
-          "restSeconds": 60,
-          "incrementLb": 2.5,
-          "progression": "topSet",
-          "notes": "Forearms on a bench, palms up. Let the weight roll to your fingertips, then curl it up.",
-          "alternatives": [
-            { "id": "cable-wrist-curl", "name": "Cable wrist curl" },
-            { "id": "behind-back-wrist-curl", "name": "Behind-the-back barbell wrist curl", "incrementLb": 5 }
-          ]
         }
       ]
     },
@@ -354,6 +339,21 @@
           "notes": "Superset with preacher curls. Use an assisted dip machine if needed.",
           "alternatives": [
             { "id": "jm-press", "name": "JM press" }
+          ]
+        },
+        {
+          "id": "cable-reverse-curl",
+          "name": "Cable reverse curl",
+          "sets": 2,
+          "repMin": 10,
+          "repMax": 15,
+          "restSeconds": 75,
+          "incrementLb": 2.5,
+          "progression": "topSet",
+          "notes": "Palms down, elbows pinned to your sides.",
+          "alternatives": [
+            { "id": "ez-reverse-curl", "name": "EZ-bar reverse curl" },
+            { "id": "db-reverse-curl", "name": "Dumbbell reverse curl" }
           ]
         }
       ]

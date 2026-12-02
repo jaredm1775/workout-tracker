@@ -50,7 +50,7 @@ The app's "Next" chip is always the day after your most recently finished sessio
 1. **Ramp up more.** Before the first lift, work up in 4–5 sets: bar × 8, 50% × 5, 70% × 3, 80% × 2, 90% × 1. Don't log these.
 2. **Three straight sets** at the same weight. Stop each one with 1–2 clean reps left. Rest the full 3:00–3:30.
 3. **Progression:** once all 3 sets reach 6 reps, add the increment next session.
-4. **Accessories** on strength days (shoulder press, leg curls, arms, calves) use the size rules: to failure, top-set progression.
+4. **Accessories** on strength days (shoulder press, leg curls, arms, forearms, calves) use the size rules: to failure, top-set progression.
 5. **Safety.** Barbell bench, squat, RDL and overhead press always use safeties or a spotter. Never grind through joint pain.
 
 ## Typical increments
@@ -69,6 +69,7 @@ The app's "Next" chip is always the day after your most recently finished sessio
 | Cable lateral raise | 2 × 12–15 | 1:15 | DB lateral, machine lateral |
 | Overhead cable triceps extension | 2 × 10–15 | 1:30 | Skullcrusher |
 | Single-arm cable triceps extension | 1 × 10–15 / side | 1:15 | Triceps pushdown |
+| Dumbbell wrist curl | 2 × 12–20 | 1:00 | Cable wrist curl, behind-the-back barbell wrist curl |
 
 ## Pull (Size) — Back & biceps
 
@@ -79,7 +80,6 @@ The app's "Next" chip is always the day after your most recently finished sessio
 | Reverse pec deck | 2 × 12–15 | 1:15 | Cable rear delt fly, face pull |
 | Seated dumbbell curl | 2 × 8–12 | 1:30 | Incline DB curl, EZ-bar curl |
 | Cable hammer curl | 1 × 10–15 | 1:15 | DB hammer curl |
-| Cable reverse curl | 2 × 10–15 | 1:15 | EZ-bar reverse curl, DB reverse curl |
 
 ## Legs (Size) — Quads
 
@@ -90,7 +90,6 @@ The app's "Next" chip is always the day after your most recently finished sessio
 | Lying leg curl | 2 × 10–15 | 1:30 | |
 | Hip adductor machine | 1 × 10–15 | 1:15 | |
 | Standing calf raise | 2 × 10–15 | 1:15 | |
-| Dumbbell wrist curl | 2 × 12–20 | 1:00 | Cable wrist curl, behind-the-back barbell wrist curl |
 
 ## Upper (Strength) — Bench, pull-up, row
 
@@ -102,6 +101,7 @@ The app's "Next" chip is always the day after your most recently finished sessio
 | Seated dumbbell shoulder press | 2 × 5–8 | 2:30 | Barbell OHP, machine press, Smith press |
 | EZ-bar preacher curl (superset) | 2 × 6–10 | 1:00 | EZ-bar curl |
 | Dips or close-grip bench (superset) | 2 × 6–10 | 1:00 | JM press |
+| Cable reverse curl | 2 × 10–15 | 1:15 | EZ-bar reverse curl, DB reverse curl |
 
 For weighted pull-ups, log the added weight (0 for bodyweight).
 
@@ -186,7 +186,7 @@ These stay the same every block: leg extension, lying leg curl on Legs, hip addu
 ## What changed (Dec 2026)
 
 - Size-day compounds (incline Smith press, flat machine press, lat pulldown, chest-supported row, hack squat) now use 8–10 reps instead of 8–12.
-- Added forearm work twice a week, at the end of Pull (reverse curls) and Legs (wrist curls).
+- Added forearm work twice a week, at the end of Push (wrist curls) and Upper (reverse curls).
 
 ## What changed (Nov 2026)
 
