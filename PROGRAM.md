@@ -27,7 +27,7 @@ The app's "Next" chip is always the day after your most recently finished sessio
 
 | | Size days (Push, Pull, Legs) | Strength days (Upper, Lower) |
 |---|---|---|
-| Reps | 8–12 compounds, 10–15 isolation | 3–6 main lifts, 6–10 accessories |
+| Reps | 8–10 compounds, 10–15 isolation, 12–20 forearms | 3–6 main lifts, 6–10 accessories |
 | Effort | Technical failure | RPE 8–9 (1–2 reps left) on main lifts |
 | Sets | 2 (set 2 is a back-off) | 3 straight sets at the same weight |
 | Rest | 1:15–2:30 | 3:00–3:30 on main lifts |
@@ -63,32 +63,35 @@ The app's "Next" chip is always the day after your most recently finished sessio
 
 | Exercise | Sets × reps | Rest | Swaps |
 |---|---|---:|---|
-| Incline Smith press | 2 × 8–12 | 2:30 | Incline DB, incline machine, incline barbell (safeties) |
-| Flat machine press | 2 × 8–12 | 2:30 | Flat DB press, flat Smith press |
+| Incline Smith press | 2 × 8–10 | 2:30 | Incline DB, incline machine, incline barbell (safeties) |
+| Flat machine press | 2 × 8–10 | 2:30 | Flat DB press, flat Smith press |
 | Machine chest fly | 1 × 10–15 | 1:30 | Pec deck, cable fly |
 | Cable lateral raise | 2 × 12–15 | 1:15 | DB lateral, machine lateral |
 | Overhead cable triceps extension | 2 × 10–15 | 1:30 | Skullcrusher |
 | Single-arm cable triceps extension | 1 × 10–15 / side | 1:15 | Triceps pushdown |
+| Dumbbell reverse wrist curl | 2 × 12–20 | 1:00 | Cable reverse wrist curl |
 
 ## Pull (Size) — Back & biceps
 
 | Exercise | Sets × reps | Rest | Swaps |
 |---|---|---:|---|
-| Wide-grip lat pulldown | 2 × 8–12 | 2:00 | Neutral-grip pulldown, machine pulldown |
-| Chest-supported row | 2 × 8–12 | 2:00 | Single-arm cable row, single-arm DB row, seal row |
+| Wide-grip lat pulldown | 2 × 8–10 | 2:00 | Neutral-grip pulldown, machine pulldown |
+| Chest-supported row | 2 × 8–10 | 2:00 | Single-arm cable row, single-arm DB row, seal row |
 | Reverse pec deck | 2 × 12–15 | 1:15 | Cable rear delt fly, face pull |
 | Seated dumbbell curl | 2 × 8–12 | 1:30 | Incline DB curl, EZ-bar curl |
 | Cable hammer curl | 1 × 10–15 | 1:15 | DB hammer curl |
+| Cable reverse curl | 2 × 10–15 | 1:15 | EZ-bar reverse curl, DB reverse curl |
 
 ## Legs (Size) — Quads
 
 | Exercise | Sets × reps | Rest | Swaps |
 |---|---|---:|---|
-| Hack squat | 2 × 8–12 | 2:30 | Leg press, pendulum, belt squat |
+| Hack squat | 2 × 8–10 | 2:30 | Leg press, pendulum, belt squat |
 | Leg extension | 2 × 10–15 | 1:30 | |
 | Lying leg curl | 2 × 10–15 | 1:30 | |
 | Hip adductor machine | 1 × 10–15 | 1:15 | |
 | Standing calf raise | 2 × 10–15 | 1:15 | |
+| Dumbbell wrist curl | 2 × 12–20 | 1:00 | Cable wrist curl, behind-the-back barbell wrist curl |
 
 ## Upper (Strength) — Bench, pull-up, row
 
@@ -180,6 +183,11 @@ These stay the same every block: leg extension, lying leg curl on Legs, hip addu
 7. Tap **Finish** when the session is done.
 8. Use Calendar to see which days you trained this week and this month.
 9. Export JSON from Backup if you want a copy. That file is private unless you put it in the public repo.
+
+## What changed (Dec 2026)
+
+- Size-day compounds (incline Smith press, flat machine press, lat pulldown, chest-supported row, hack squat) now use 8–10 reps instead of 8–12.
+- Added forearm work at the end of each size day: reverse wrist curls on Push, reverse curls on Pull, wrist curls on Legs.
 
 ## What changed (Nov 2026)
 
