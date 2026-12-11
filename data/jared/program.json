@@ -328,17 +328,19 @@
           ]
         },
         {
-          "id": "dips-or-cg-bench",
-          "name": "Dips or close-grip bench",
+          "id": "dips",
+          "name": "Dips",
           "sets": 2,
           "repMin": 6,
           "repMax": 10,
           "restSeconds": 60,
           "incrementLb": 5,
           "progression": "topSet",
-          "notes": "Superset with preacher curls. Use an assisted dip machine if needed.",
+          "assisted": true,
+          "notes": "Superset with preacher curls. 0 = bodyweight, + for added weight, − for assist on the machine (e.g. -40).",
           "alternatives": [
-            { "id": "jm-press", "name": "JM press" }
+            { "id": "close-grip-bench", "name": "Close-grip bench", "assisted": false },
+            { "id": "jm-press", "name": "JM press", "assisted": false }
           ]
         },
         {

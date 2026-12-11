@@ -120,7 +120,7 @@ export function workoutToWire(workout: Workout, updatedAt = new Date().toISOStri
   const sets = [...workout.sets].sort(
     (a, b) => a.completedAt.localeCompare(b.completedAt) || a.setIndex - b.setIndex,
   );
-  const volume = sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
+  const volume = sets.reduce((sum, set) => sum + Math.max(0, set.weight) * set.reps, 0);
   const durationMin = workout.finishedAt
     ? round1((Date.parse(workout.finishedAt) - Date.parse(workout.startedAt)) / 60000)
     : "";

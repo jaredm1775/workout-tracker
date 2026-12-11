@@ -12,6 +12,8 @@ export interface Exercise {
   laterality?: Laterality;
   // "topSet": add load once the first working set reaches repMax. Default "allSets".
   progression?: "allSets" | "topSet";
+  // Weight may go below zero: negative = machine assistance, positive = added load.
+  assisted?: boolean;
   // Swaps offered at the gym. Each logs under its own id; missing fields come from the parent.
   alternatives?: Alternative[];
 }

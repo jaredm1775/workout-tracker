@@ -27,7 +27,8 @@ function shiftWeeks(weekKey: string, delta: number): string {
 }
 
 function workoutVolume(workout: Workout): number {
-  return workout.sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
+  // Assisted sets (negative weight) add nothing rather than subtracting.
+  return workout.sets.reduce((sum, set) => sum + Math.max(0, set.weight) * set.reps, 0);
 }
 
 // The last `count` weeks ending with the week containing `today`, oldest first.

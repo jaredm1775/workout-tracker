@@ -667,7 +667,7 @@ function renderSetRow(exercise: Exercise, setIndex: number): string {
         <span class="muted">Weight</span>
         <div class="stepper">
           <button data-step="weight" data-delta="${-exercise.incrementLb || -2.5}" aria-label="Less weight">−</button>
-          <input inputmode="decimal" data-field="weight" value="${draft.weight}" aria-label="Weight in pounds" />
+          <input inputmode="${exercise.assisted ? "text" : "decimal"}" data-field="weight" value="${draft.weight}" aria-label="Weight in pounds" />
           <button data-step="weight" data-delta="${exercise.incrementLb || 2.5}" aria-label="More weight">+</button>
         </div>
       </div>
@@ -1466,7 +1466,9 @@ function bind(): void {
       const field = target.dataset.step === "weight" ? "weight" : "reps";
       touchedDrafts.add(key);
       if (field === "weight") {
-        draft.weight = Math.max(0, Math.round((draft.weight + delta) * 2) / 2);
+        const next = Math.round((draft.weight + delta) * 2) / 2;
+        const exercise = sessionExercises().find((item) => item.id === row.dataset.exercise);
+        draft.weight = exercise?.assisted ? next : Math.max(0, next);
       } else {
         draft.reps = Math.max(0, draft.reps + delta);
       }
