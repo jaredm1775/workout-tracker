@@ -95,7 +95,7 @@ The app's "Next" chip is always the day after your most recently finished sessio
 
 | Exercise | Sets × reps | Rest | Swaps |
 |---|---|---:|---|
-| Barbell bench press | 3 × 3–6 | 3:30 | Smith bench press, heavy flat DB press |
+| Barbell bench press | 3 × 3–6 | 3:30 | Smith bench press, heavy flat DB press, incline barbell bench |
 | Weighted pull-up | 3 × 3–6 | 3:00 | Heavy lat pulldown |
 | T-bar row | 3 × 4–6 | 3:00 | Barbell row |
 | Seated dumbbell shoulder press | 2 × 5–8 | 2:30 | Barbell OHP, machine press, Smith press |

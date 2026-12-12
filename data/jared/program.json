@@ -271,7 +271,8 @@
           "notes": "Safeties or a spotter. Stop 1–2 reps short.",
           "alternatives": [
             { "id": "smith-bench-press", "name": "Smith bench press", "notes": "Set the safety stoppers." },
-            { "id": "heavy-db-press", "name": "Flat dumbbell press (heavy)" }
+            { "id": "heavy-db-press", "name": "Flat dumbbell press (heavy)" },
+            { "id": "incline-bench-press", "name": "Incline barbell bench press", "notes": "Safeties or a spotter. Stop 1–2 reps short." }
           ]
         },
         {
