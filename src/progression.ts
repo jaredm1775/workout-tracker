@@ -7,7 +7,7 @@ export function workoutsForExercise(workouts: Workout[], exerciseId: string): Wo
 }
 
 // Only finished sessions count, so the workout in progress never feeds its own "Last" / "Next".
-// Reload (deload) sessions are skipped too: the next weight comes from the last real training week.
+// Deload sessions are skipped too: the next weight comes from the last real training week.
 export function lastWorkingSets(workouts: Workout[], exerciseId: string): LoggedSet[] {
   for (const workout of workouts) {
     if (!workout.finishedAt || workout.deload) continue;

@@ -1121,11 +1121,11 @@ h3 {
   }
 }
 
-/* ---------- Plan: reload weeks, rest days, cardio, steps ---------- */
+/* ---------- Plan: deload weeks, rest days, cardio, steps ---------- */
 
 :root {
-  --reload: #f0c674;
-  --reload-tint: rgba(240, 198, 116, 0.13);
+  --deload: #f0c674;
+  --deload-tint: rgba(240, 198, 116, 0.13);
   --cardio: #6cb6ff;
 }
 
@@ -1158,7 +1158,7 @@ h3 {
 }
 
 .plan-card.deload .plan-head h2 {
-  color: var(--reload);
+  color: var(--deload);
 }
 
 .plan-head .chevron {
@@ -1187,11 +1187,11 @@ h3 {
 }
 
 .plan-row.deload {
-  background: var(--reload-tint);
+  background: var(--deload-tint);
 }
 
 .plan-row.deload .plan-phase {
-  color: var(--reload);
+  color: var(--deload);
 }
 
 .plan-row.current {
@@ -1239,7 +1239,7 @@ h3 {
 }
 
 .steps-line.partial .steps-track span {
-  background: var(--reload);
+  background: var(--deload);
 }
 
 .steps-line.goal .steps-track span {
@@ -1288,26 +1288,26 @@ h3 {
   margin-top: 14px;
 }
 
-.reload-banner {
+.deload-banner {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--reload-tint);
+  background: var(--deload-tint);
   border: 1px solid rgba(240, 198, 116, 0.4);
 }
 
-.reload-banner strong {
-  color: var(--reload);
+.deload-banner strong {
+  color: var(--deload);
 }
 
-.reload-banner span {
+.deload-banner span {
   font-size: 0.92rem;
 }
 
-.reload-banner .small,
+.deload-banner .small,
 .ghost-link {
   min-height: 36px;
   padding: 0 12px;
@@ -1322,8 +1322,8 @@ h3 {
   border: 1px solid var(--line);
 }
 
-.week-day.reload:not(.hit) {
-  background: var(--reload-tint);
+.week-day.deload:not(.hit) {
+  background: var(--deload-tint);
 }
 
 /* Month grid with plan marks */
@@ -1336,8 +1336,8 @@ h3 {
   color: var(--text);
 }
 
-.month-cell.reload {
-  background: var(--reload-tint);
+.month-cell.deload {
+  background: var(--deload-tint);
 }
 
 .month-cell.hit {
@@ -1411,7 +1411,7 @@ h3 {
 }
 
 .steps-bar.partial {
-  background: var(--reload);
+  background: var(--deload);
   right: 40%;
 }
 
@@ -1460,7 +1460,7 @@ h3 {
   border-radius: 4px;
 }
 
-.legend-swatch.reload {
+.legend-swatch.deload {
   background: rgba(240, 198, 116, 0.35);
 }
 

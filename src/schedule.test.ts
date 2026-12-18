@@ -3,7 +3,6 @@ import { findDay, programFor } from "./programs";
 import { nextTargetWeight } from "./progression";
 import {
   daysBetween,
-  deloadSets,
   deloadTarget,
   deloadWeight,
   planOverview,
@@ -23,7 +22,7 @@ function week(date: string) {
 }
 
 describe("planWeek", () => {
-  it("starts with a reload week before Block A", () => {
+  it("starts with a deload week before Block A", () => {
     expect(planWeek(schedule, "2026-12-21")).toBeNull();
     expect(week("2026-12-22")).toEqual({ n: 0, phase: "deload", block: undefined, start: "2026-12-22" });
     expect(week("2026-12-28")).toMatchObject({ n: 0, phase: "deload" });
@@ -43,9 +42,9 @@ describe("planWeek", () => {
     expect(info).toMatchObject({ weekNumber: 1, cycle: 1, block: "A", blockStart: "2027-03-23" });
   });
 
-  it("knows where each block began and how many reloads are left", () => {
-    expect(planWeek(schedule, "2027-02-20")).toMatchObject({ blockStart: "2027-02-09", reloadsLeft: 1 });
-    expect(planWeek(schedule, "2027-01-10")).toMatchObject({ blockStart: "2026-12-29", reloadsLeft: 2 });
+  it("knows where each block began and how many deloads are left", () => {
+    expect(planWeek(schedule, "2027-02-20")).toMatchObject({ blockStart: "2027-02-09", deloadsLeft: 1 });
+    expect(planWeek(schedule, "2027-01-10")).toMatchObject({ blockStart: "2026-12-29", deloadsLeft: 2 });
   });
 
   it("counts days across daylight-saving changes", () => {
@@ -86,17 +85,19 @@ describe("plannedFor", () => {
   });
 });
 
-describe("reload rules", () => {
-  it("halves sets, rounding up", () => {
-    expect([1, 2, 3, 4].map(deloadSets)).toEqual([1, 1, 2, 2]);
-  });
-
-  it("takes about 80% on strength lifts, rounded to the increment", () => {
-    expect(deloadWeight(185, 5)).toBe(150);
-    expect(deloadWeight(225, 10)).toBe(180);
-    expect(deloadWeight(47.5, 2.5)).toBe(37.5);
+describe("deload rules", () => {
+  it("takes about 55% (50–60%) of the working weight, rounded to the increment", () => {
+    expect(deloadWeight(185, 5)).toBe(100);
+    expect(deloadWeight(225, 10)).toBe(120);
+    expect(deloadWeight(47.5, 2.5)).toBe(25);
+    expect(deloadWeight(5, 5)).toBe(5);
     expect(deloadWeight(-40, 5)).toBe(-40);
     expect(deloadWeight(0, 5)).toBe(0);
+    for (const [w, inc] of [[135, 5], [225, 10], [315, 10], [90, 5], [60, 2.5]]) {
+      const ratio = deloadWeight(w, inc) / w;
+      expect(ratio).toBeGreaterThanOrEqual(0.5);
+      expect(ratio).toBeLessThanOrEqual(0.6);
+    }
   });
 
   const squat: Exercise = { id: "back-squat", name: "Back squat", sets: 3, repMin: 3, repMax: 6, restSeconds: 210, incrementLb: 10 };
@@ -112,7 +113,7 @@ describe("reload rules", () => {
     finishedAt: "2026-12-20T11:00:00.000Z",
     sets: [...logged("back-squat", 225, [6, 6, 6]), ...logged("fly", 100, [15, 12])],
   };
-  const reload: Workout = {
+  const deload: Workout = {
     ...training,
     id: "r",
     date: "2026-12-27",
@@ -122,15 +123,15 @@ describe("reload rules", () => {
     sets: [...logged("back-squat", 180, [5, 5]), ...logged("fly", 100, [11])],
   };
 
-  it("sets reload targets from the last training session", () => {
-    expect(deloadTarget(squat, [training])).toBe(180);
-    expect(deloadTarget(fly, [training])).toBe(100);
+  it("sets deload targets from the last training session", () => {
+    expect(deloadTarget(squat, [training])).toBe(120);
+    expect(deloadTarget(fly, [training])).toBe(55);
   });
 
-  it("ignores reload sessions when choosing the next weight after the reload", () => {
+  it("ignores deload sessions when choosing the next weight after the deload", () => {
     // Newest first, as the app keeps them.
-    expect(nextTargetWeight(squat, [reload, training])).toBe(235);
-    expect(nextTargetWeight(fly, [reload, training])).toBe(105);
+    expect(nextTargetWeight(squat, [deload, training])).toBe(235);
+    expect(nextTargetWeight(fly, [deload, training])).toBe(105);
   });
 });
 
@@ -165,7 +166,7 @@ describe("sessionSwaps", () => {
     });
   });
 
-  it("leaves swaps alone during reload weeks", () => {
+  it("leaves swaps alone during deload weeks", () => {
     const carried = { "incline-smith-press": "incline-db-press" };
     expect(sessionSwaps(program, push, "2027-02-03", carried, [])).toEqual(carried);
   });

@@ -131,31 +131,31 @@ Tap **Swap** on the exercise:
 
 ## 12-week plan
 
-Two 5-week training blocks, each followed by a reload (deload) week, with a reload week first to start fresh. The app knows the dates: the Plan card on Train and the Calendar tab show the current week, reload weeks are tinted, and the block's swaps are applied for you.
+Two 5-week training blocks, each followed by a deload week, with a deload week first to start fresh. The app knows the dates: the Plan card on Train and the Calendar tab show the current week, deload weeks are tinted, and the block's swaps are applied for you.
 
 | Week | Dates | Phase |
 |---|---|---|
-| 0 | Dec 22 – Dec 28, 2026 | **Reload** |
+| 0 | Dec 22 – Dec 28, 2026 | **Deload** |
 | 1–5 | Dec 29 – Feb 1 | **Block A**: the program as written above |
-| 6 | Feb 2 – Feb 8 | **Reload** |
+| 6 | Feb 2 – Feb 8 | **Deload** |
 | 7–11 | Feb 9 – Mar 15 | **Block B**: the swaps below |
-| 12 | Mar 16 – Mar 22 | **Reload** |
+| 12 | Mar 16 – Mar 22 | **Deload** |
 
-Then it repeats from Block A on Mar 23, alternating A and B with a reload week after each.
+Then it repeats from Block A on Mar 23, alternating A and B with a deload week after each.
 
-**Why this shape:** coaches deload every 4–8 weeks, about a week at a time, mainly by cutting volume and effort while keeping training frequency (Bell et al. 2023 Delphi consensus). Size days here go to failure, so 5 hard weeks then a reload sits at the short end on purpose. A full week *off* cost lower-body strength with no gain in size (Coleman et al. 2024), so reload weeks keep training, just lighter.
+**Why this shape:** coaches deload every 4–8 weeks, about a week at a time, by cutting load, volume or effort while keeping training frequency (Bell et al. 2023 Delphi consensus). This plan keeps the volume and cuts the load to 50–60%. Size days here go to failure, so 5 hard weeks then a deload sits at the short end on purpose. A full week *off* cost lower-body strength with no gain in size (Coleman et al. 2024), so deload weeks keep training, just lighter.
 
-## Reload weeks
+## Deload weeks
 
-The app sets these up automatically when you start a session in a reload week (the workout shows a yellow **Reload week** banner):
+The app sets these up automatically when you start a session in a deload week (the workout shows a yellow **Deload week** banner):
 
-- **Half the sets, rounded up:** 3 → 2, 2 → 1, 1 → 1.
-- **Size lifts:** same weight as your last top set, but stop 2–3 reps short of failure.
-- **Strength main lifts** (bench, pull-up, T-bar row, shoulder press, squat, RDL): about 80% of the last working weight. The app pre-fills it.
+- **Same sets and reps as a normal week.** Volume stays the same; only the load drops.
+- **50–60% of your working weights.** The app pre-fills about 55% of what you used in your last full week, rounded to the lift's increment: the top set on size lifts, the working weight on strength lifts.
+- **Easy effort:** every set should stop 4+ reps short of failure. Move well and get out fresh.
 - **Cardio, stretching and steps stay the same.**
-- Reload sessions are skipped when the app picks your next weight, so week 1 of the next block carries on from your last full week.
+- Deload sessions are skipped when the app picks your next weight, so week 1 of the next block carries on from your last full week.
 
-Joints beat up mid-block? Tap **Switch to reload sets** on any workout to run that one session as a reload, or **Use Normal Sets** to go back.
+Joints beat up mid-block? Tap **Switch to deload weights** on any workout to run that one session as a deload, or **Use Normal Weights** to go back.
 
 ## Block rotation
 
@@ -216,7 +216,7 @@ Tick these off on the Train tab (or in Calendar) on rest days:
 8. Dead hang: 2 × 30 s
 9. Easy walk toward 10k steps
 
-Stretching on its own does little to prevent injury (2024 scoping review), though it does help range of motion. What keeps you healthy here is the warm-up ramps, stopping 1–2 reps short on heavy strength sets, safeties on barbell lifts, and the scheduled reload weeks. The stretch routine is for mobility and recovery; keep it gentle, with no pain.
+Stretching on its own does little to prevent injury (2024 scoping review), though it does help range of motion. What keeps you healthy here is the warm-up ramps, stopping 1–2 reps short on heavy strength sets, safeties on barbell lifts, and the scheduled deload weeks. The stretch routine is for mobility and recovery; keep it gentle, with no pain.
 
 
 ## How to use the app
@@ -233,10 +233,10 @@ Stretching on its own does little to prevent injury (2024 scoping review), thoug
 
 ## What changed (Dec 2026)
 
-- Added a dated 12-week plan: Block A and Block B, 5 weeks each, with reload weeks (half sets, 2–3 reps in reserve, ~80% on strength lifts) on Dec 22, Feb 2 and Mar 16. The app applies reload sets and block swaps itself.
+- Added a dated 12-week plan: Block A and Block B, 5 weeks each, with deload weeks (same sets at 50–60% weight) on Dec 22, Feb 2 and Mar 16. The app applies deload sets and block swaps itself.
 - Fixed weekdays (Tue–Thu Push/Pull/Legs, Sat–Sun Upper/Lower, Fri and Mon rest).
 - Zone 2 cardio after Pull and Upper, a rest-day stretch checklist, and a 10k step goal with steps from Apple Health.
-- Calendar shows the plan: planned sessions, reload weeks, cardio, steps and stretches.
+- Calendar shows the plan: planned sessions, deload weeks, cardio, steps and stretches.
 
 - Size-day compounds (incline Smith press, flat machine press, lat pulldown, chest-supported row, hack squat) now use 8–10 reps instead of 8–12.
 - Added forearm work twice a week, at the end of Push (wrist curls) and Upper (reverse curls).

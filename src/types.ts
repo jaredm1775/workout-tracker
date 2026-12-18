@@ -48,13 +48,13 @@ export interface PlanWeek {
   block?: string;
 }
 
-// A dated training cycle: training blocks with reload (deload) weeks between them.
+// A dated training cycle: training blocks with deload weeks between them.
 export interface Schedule {
   // First day of week 1, yyyy-MM-dd. Every plan week starts on this weekday.
   start: string;
   // The repeating cycle, week 1 onward.
   weeks: PlanWeek[];
-  // One-off weeks just before `start` (shown as week 0), e.g. a reload before the first block.
+  // One-off weeks just before `start` (shown as week 0), e.g. a deload before the first block.
   leadIn?: PlanWeek[];
   // Start the cycle again after the last week.
   repeat?: boolean;
@@ -104,7 +104,7 @@ export interface Workout {
   // Exercise id (as logged) -> sets added (or removed, if negative) to the program's count this session.
   // Kept on the phone only; the Sheet already gets every logged set.
   extraSets?: Record<string, number>;
-  // Reload (deload) session: half the sets, lighter. Ignored when choosing the next weight.
+  // Deload session: same sets at ~55% weight. Ignored when choosing the next weight.
   deload?: boolean;
 }
 

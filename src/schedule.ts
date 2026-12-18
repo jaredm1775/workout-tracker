@@ -2,7 +2,7 @@ import { formatDateKey, parseDateKey } from "./calendar";
 import { lastWorkingSets } from "./progression";
 import type { Day, Exercise, PlanPhase, Program, Schedule, Workout } from "./types";
 
-// The dated training plan: training blocks with reload (deload) weeks between them.
+// The dated training plan: training blocks with deload weeks between them.
 // Week numbers count 1..N through the cycle; lead-in weeks before the cycle are week 0.
 
 export interface PlanWeekInfo {
@@ -17,8 +17,8 @@ export interface PlanWeekInfo {
   weekEnd: string;
   // First day of the run of weeks in this same block, for training weeks.
   blockStart?: string;
-  // Reload weeks still to come in this pass, not counting this week.
-  reloadsLeft: number;
+  // Deload weeks still to come in this pass, not counting this week.
+  deloadsLeft: number;
 }
 
 export interface PlannedLift {
@@ -73,7 +73,7 @@ export function planWeek(schedule: Schedule | undefined, dateKey: string): PlanW
       block: week.block,
       weekStart,
       weekEnd,
-      reloadsLeft: schedule.weeks.filter((item) => item.phase === "deload").length,
+      deloadsLeft: schedule.weeks.filter((item) => item.phase === "deload").length,
     };
   }
   const inCycle = index - leadIn(schedule);
@@ -98,7 +98,7 @@ export function planWeek(schedule: Schedule | undefined, dateKey: string): PlanW
     weekStart,
     weekEnd,
     blockStart,
-    reloadsLeft: schedule.weeks.slice(position + 1).filter((item) => item.phase === "deload").length,
+    deloadsLeft: schedule.weeks.slice(position + 1).filter((item) => item.phase === "deload").length,
   };
 }
 
@@ -126,28 +126,25 @@ export function plannedFor(program: Program, dateKey: string): Planned | null {
   return { kind: "lift", day, cardio: day.exercises.some((exercise) => exercise.cardio) };
 }
 
-// Reload weeks keep half the sets, rounded up, and never fewer than one.
-export function deloadSets(sets: number): number {
-  return Math.max(1, Math.ceil(sets / 2));
-}
+// Deload weeks keep every set and drop the load to 50–60% (55% here), so volume stays the same
+// while the joints and nervous system get an easy week.
+export const DELOAD_LOAD = 0.55;
 
-export const DELOAD_LOAD = 0.8;
-
-// About 80% of a working weight, rounded to the lift's increment. Assisted (negative) and zero weights stay put.
+// About 55% of a working weight, rounded to the lift's increment. Assisted (negative) and zero weights stay put.
 export function deloadWeight(weight: number, incrementLb: number): number {
   if (weight <= 0) return weight;
   const step = incrementLb > 0 ? incrementLb : 2.5;
-  return Math.round((weight * DELOAD_LOAD) / step) * step;
+  return Math.max(step, Math.round((weight * DELOAD_LOAD) / step) * step);
 }
 
-// Starting weight in a reload session. Strength lifts (every-set progression) drop to ~80%;
-// size lifts keep their last top-set weight and simply stop 2–3 reps short of failure.
+// Starting weight in a deload session: ~55% of the weight the last full week used
+// (the top set on size lifts, the working weight on strength lifts).
 export function deloadTarget(exercise: Exercise, workouts: Workout[]): number | null {
   const sets = lastWorkingSets(workouts, exercise.id);
   if (!sets.length) return null;
   if (exercise.cardio) return 0;
-  if (exercise.progression === "topSet") return sets[0].weight;
-  return deloadWeight(sets[sets.length - 1].weight, exercise.incrementLb);
+  const reference = exercise.progression === "topSet" ? sets[0].weight : sets[sets.length - 1].weight;
+  return deloadWeight(reference, exercise.incrementLb);
 }
 
 // Swaps to open a session with. On the first session of a day in a new block, that block's

@@ -79,7 +79,7 @@ describe("workoutToWire", () => {
     expect("notes" in restoredToWorkouts([{ ...sample("w6"), notes: "" }])[0]).toBe(false);
   });
 
-  it("round-trips the reload (deload) flag", () => {
+  it("round-trips the deload flag", () => {
     const wire = workoutToWire({ ...sample("d1"), deload: true });
     expect(wire.workout.deload).toBe("yes");
     expect(workoutToWire(sample("d2")).workout.deload).toBe("");

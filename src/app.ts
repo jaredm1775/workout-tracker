@@ -61,7 +61,6 @@ import {
 import {
   addDays,
   cardioMinutes,
-  deloadSets,
   deloadTarget,
   planOverview,
   planWeek,
@@ -168,9 +167,9 @@ function sessionExercises(): Exercise[] {
   return (dayById(activeWorkout.dayId)?.exercises ?? []).map((slot) => swappedExercise(slot, swaps));
 }
 
-// Sets the plan calls for today: half (rounded up) in a reload session, except cardio.
+// Sets the plan calls for today. Deload sessions keep every set; only the weight drops.
 function plannedSets(exercise: Exercise): number {
-  return activeWorkout?.deload && !exercise.cardio ? deloadSets(exercise.sets) : exercise.sets;
+  return exercise.sets;
 }
 
 // The planned set count plus this session's added or removed sets, never hiding a logged set.
@@ -234,7 +233,7 @@ async function refresh(): Promise<void> {
   seedDrafts();
 }
 
-// The weight to open a set with: ~80% on strength lifts in a reload session, otherwise the normal progression.
+// The weight to open a set with: ~55% in a deload session, otherwise the normal progression.
 function sessionTarget(exercise: Exercise): number | null {
   if (exercise.cardio) return 0;
   return activeWorkout?.deload ? deloadTarget(exercise, workouts) : nextTargetWeight(exercise, workouts);
@@ -352,7 +351,7 @@ async function completeSet(exercise: Exercise, setIndex: number): Promise<void> 
   await startRest(exercise.restSeconds);
 }
 
-// Switches the session between normal and reload sets, e.g. when joints feel beat up mid-block.
+// Switches the session between normal and deload sets, e.g. when joints feel beat up mid-block.
 async function toggleDeload(): Promise<void> {
   if (!activeWorkout) return;
   if (activeWorkout.deload) delete activeWorkout.deload;
@@ -577,7 +576,7 @@ function renderTimer(): string {
 }
 
 
-// ---------- Plan: reload weeks, rest days, cardio, steps ----------
+// ---------- Plan: deload weeks, rest days, cardio, steps ----------
 
 function plan(): Program["schedule"] {
   return currentProgram().schedule;
@@ -588,12 +587,12 @@ function shortMonthDay(dateKey: string): string {
 }
 
 function planTitle(info: PlanWeekInfo): string {
-  if (info.weekNumber === 0) return "Reload Week · Before Block A";
-  if (info.phase === "deload") return `Week ${info.weekNumber} of ${info.totalWeeks} · Reload`;
+  if (info.weekNumber === 0) return "Deload Week · Before Block A";
+  if (info.phase === "deload") return `Week ${info.weekNumber} of ${info.totalWeeks} · Deload`;
   return `Week ${info.weekNumber} of ${info.totalWeeks} · Block ${info.block ?? ""}`;
 }
 
-function nextReload(info: PlanWeekInfo, dateKey: string): PlanWeekInfo | undefined {
+function nextDeload(info: PlanWeekInfo, dateKey: string): PlanWeekInfo | undefined {
   const later = [...planOverview(plan(), dateKey), ...planOverview(plan(), addDays(info.weekStart, 7 * 13))];
   return later.find((week) => week.phase === "deload" && week.weekStart > info.weekStart);
 }
@@ -602,10 +601,10 @@ function planSubtitle(info: PlanWeekInfo, dateKey: string): string {
   if (info.phase === "deload") {
     const after = planWeek(plan(), addDays(info.weekEnd, 1));
     const back = after?.block ? `Block ${after.block} starts ${shortMonthDay(after.weekStart)}` : "";
-    return ["Half sets, 2–3 reps in reserve", back].filter(Boolean).join(" · ");
+    return ["Same sets at 50–60% weight", back].filter(Boolean).join(" · ");
   }
-  const reload = nextReload(info, dateKey);
-  return reload ? `Next reload week starts ${shortMonthDay(reload.weekStart)}` : "";
+  const deload = nextDeload(info, dateKey);
+  return deload ? `Next deload week starts ${shortMonthDay(deload.weekStart)}` : "";
 }
 
 function stretchRoutine(): string[] {
@@ -697,7 +696,7 @@ function renderPlanList(today: string): string {
       ${planOverview(plan(), today)
         .map((week) => {
           const current = today >= week.weekStart && today <= week.weekEnd;
-          const label = week.phase === "deload" ? "Reload" : `Block ${week.block ?? ""}`;
+          const label = week.phase === "deload" ? "Deload" : `Block ${week.block ?? ""}`;
           return `
           <div class="plan-row ${week.phase} ${current ? "current" : ""}">
             <span class="plan-week">${week.weekNumber === 0 ? "0" : week.weekNumber}</span>
@@ -833,7 +832,7 @@ function renderToday(): string {
               "week-day",
               key === today ? "today" : "",
               trainedSet.has(key) ? "hit" : "",
-              planWeek(plan(), key)?.phase === "deload" ? "reload" : "",
+              planWeek(plan(), key)?.phase === "deload" && plannedFor(currentProgram(), key)?.kind !== "rest" ? "deload" : "",
             ]
               .filter(Boolean)
               .join(" ");
@@ -1072,12 +1071,12 @@ function renderWorkout(): string {
       ${day.notes ? `<p class="muted day-notes">${day.notes}</p>` : ""}
       ${
         activeWorkout.deload
-          ? `<div class="reload-banner">
-              <strong>Reload week</strong>
-              <span>Half the sets. Size lifts stop 2–3 reps short of failure; strength lifts start at ~80%. Next week's weights come from your last full week.</span>
-              <button class="small" data-action="deload-toggle">Use Normal Sets</button>
+          ? `<div class="deload-banner">
+              <strong>Deload week</strong>
+              <span>Same sets and reps at about 55% of your working weights (50–60%). Every set should feel easy: stop 4+ reps short of failure. Next week's weights come from your last full week.</span>
+              <button class="small" data-action="deload-toggle">Use Normal Weights</button>
             </div>`
-          : `<button class="small ghost-link" data-action="deload-toggle">Joints beat up? Switch to reload sets</button>`
+          : `<button class="small ghost-link" data-action="deload-toggle">Joints beat up? Switch to deload weights</button>`
       }
     </section>
     ${day.exercises
@@ -1113,7 +1112,7 @@ function renderWorkout(): string {
                 ? `<div class="muted">${exercise.repMin}–${exercise.repMax} min · After lifting</div>`
                 : `<div class="muted">${sets} × ${exercise.repMin}–${exercise.repMax}${side} · Rest ${formatClock(exercise.restSeconds)}</div>
             <div class="muted">Last: ${formatLastSession(last)}</div>
-            <div>${activeWorkout?.deload ? "Reload" : "Next"}: ${next == null ? "Choose a starting weight" : `${next} lb`}</div>`
+            <div>${activeWorkout?.deload ? "Deload" : "Next"}: ${next == null ? "Choose a starting weight" : `${next} lb`}</div>`
             }
             ${exercise.notes ? `<div class="muted">${exercise.notes}</div>` : ""}
             ${renderSwap(slot, exercise, count)}
@@ -1200,7 +1199,7 @@ function renderCalendarCell(date: Date | null, byDate: Map<string, Workout[]>, t
     missed ? "missed" : "",
     restDay ? "rest" : "",
     stretch === "done" ? "stretched" : "",
-    week?.phase === "deload" ? "reload" : "",
+    week?.phase === "deload" && !restDay ? "deload" : "",
     key === selectedCalendarDate ? "selected" : "",
     key === today ? "today" : "",
     key > today ? "future" : "",
@@ -1259,7 +1258,7 @@ function renderCalendarDetail(byDate: Map<string, Workout[]>, today: string): st
                 const lines = setLines(workout);
                 return `
                   <div class="cal-detail">
-                    <div class="muted">${historyMeta(workout)}${workout.deload ? " · Reload" : ""}</div>
+                    <div class="muted">${historyMeta(workout)}${workout.deload ? " · Deload" : ""}</div>
                     <h3>${day.name}</h3>
                     ${day.focus ? `<div class="muted">${day.focus}</div>` : ""}
                     ${lines || `<div class="muted">No sets logged.</div>`}
@@ -1302,7 +1301,7 @@ function renderCalendar(): string {
       ${
         plan()
           ? `<div class="cal-legend">
-              <span><i class="legend-swatch reload"></i>Reload week</span>
+              <span><i class="legend-swatch deload"></i>Deload week</span>
               <span><i class="cardio-dot on"></i>Cardio</span>
               <span><i class="steps-bar goal"></i>10k steps</span>
               <span><i class="steps-bar partial"></i>7k+</span>
