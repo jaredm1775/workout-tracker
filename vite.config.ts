@@ -3,8 +3,13 @@ import { VitePWA } from "vite-plugin-pwa";
 
 const base = process.env.GITHUB_ACTIONS === "true" ? "/workout-tracker/" : "/";
 
+const build = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
+
 export default defineConfig({
   base,
+  define: {
+    __APP_BUILD__: JSON.stringify(build),
+  },
   plugins: [
     VitePWA({
       registerType: "autoUpdate",
