@@ -642,7 +642,6 @@ function plannedLabel(dateKey: string): string {
 }
 
 function renderStepsLine(dateKey: string): string {
-  if (!plan()) return "";
   const count = steps[dateKey];
   const goal = stepGoal();
   const level = stepLevel(count, plan());
@@ -711,8 +710,16 @@ function renderPlanList(today: string): string {
 // The plan card at the top of Today and Calendar.
 function renderPlanCard(dateKey: string, withToday: boolean): string {
   const info = planWeek(plan(), dateKey);
-  if (!plan()) return "";
   const today = todayDate();
+  if (!plan()) {
+    // Profiles without a dated plan still get today's steps.
+    return withToday
+      ? `<section class="card plan-card">
+          <div class="label">Steps Today</div>
+          ${renderStepsLine(today)}
+        </section>`
+      : "";
+  }
   if (!info) {
     const start = planOverview(plan(), plan()!.start)[0];
     return `
@@ -751,9 +758,10 @@ function renderPlanCard(dateKey: string, withToday: boolean): string {
 // Totals for the plan week (Tue–Mon) holding `dateKey`, counting only days up to today.
 function weekSummary(dateKey: string): string {
   const schedule = plan();
-  if (!schedule) return "";
   // Plan weeks run from the plan's start weekday (Tuesday), also before and after the plan.
-  const offset = (parseDateKey(dateKey).getDay() - parseDateKey(schedule.start).getDay() + 7) % 7;
+  // Without a plan, weeks run Sunday to Saturday like the calendar grid.
+  const startDay = schedule ? parseDateKey(schedule.start).getDay() : 0;
+  const offset = (parseDateKey(dateKey).getDay() - startDay + 7) % 7;
   const info = { weekStart: addDays(dateKey, -offset) };
   const today = todayDate();
   let lifts = 0;
@@ -782,16 +790,16 @@ function weekSummary(dateKey: string): string {
     if (planned?.kind === "rest" && stretchState(key) === "done") stretch += 1;
   }
   const parts = [
-    `${lifts}/${liftsPlanned} lifts`,
-    `${cardio}/${cardioPlanned} cardio`,
+    liftsPlanned ? `${lifts}/${liftsPlanned} lifts` : "",
+    cardioPlanned ? `${cardio}/${cardioPlanned} cardio` : "",
     stepTracked ? `${stepDays}/${stepTracked} days ≥${Math.round(stepGoal() / 1000)}k steps` : "",
     restDays ? `${stretch}/${restDays} stretch` : "",
   ].filter(Boolean);
-  return `<div class="week-summary">${parts.join(" · ")}</div>`;
+  return parts.length ? `<div class="week-summary">${parts.join(" · ")}</div>` : "";
 }
 
 async function refreshSteps(force = false): Promise<void> {
-  if (!syncConfig || !plan()) return;
+  if (!syncConfig) return;
   if (!force && Date.now() - stepsPulledAt < 5 * 60_000) return;
   stepsPulledAt = Date.now();
   try {
@@ -1229,7 +1237,7 @@ function renderCalendarCell(date: Date | null, byDate: Map<string, Workout[]>, t
               : ""
         }
       </span>
-      ${plan() ? `<span class="steps-bar ${level}"></span>` : ""}
+      <span class="steps-bar ${level}"></span>
     </button>`;
 }
 
@@ -1298,17 +1306,12 @@ function renderCalendar(): string {
           .map((date) => renderCalendarCell(date, byDate, today))
           .join("")}
       </div>
-      ${
-        plan()
-          ? `<div class="cal-legend">
-              <span><i class="legend-swatch deload"></i>Deload week</span>
-              <span><i class="cardio-dot on"></i>Cardio</span>
-              <span><i class="steps-bar goal"></i>10k steps</span>
-              <span><i class="steps-bar partial"></i>7k+</span>
-            </div>
-            ${weekSummary(selectedCalendarDate)}`
-          : ""
-      }
+      <div class="cal-legend">
+        ${plan() ? `<span><i class="legend-swatch deload"></i>Deload week</span><span><i class="cardio-dot on"></i>Cardio</span>` : ""}
+        <span><i class="steps-bar goal"></i>${Math.round(stepGoal() / 1000)}k steps</span>
+        <span><i class="steps-bar partial"></i>7k+</span>
+      </div>
+      ${weekSummary(selectedCalendarDate)}
     </section>
     ${renderCalendarDetail(byDate, today)}
   `;
@@ -1543,11 +1546,12 @@ function renderSync(): string {
       ${syncMessage ? `<p class="sync-message">${syncMessage}</p>` : ""}
     </section>
     ${
-      plan()
+      syncConfig
         ? `<section class="card">
-            <h3>Steps from Apple Health</h3>
+            <h3>Steps from Apple Health · ${profileById(profileId).name}</h3>
             <p class="muted">A web app can't read Apple Health directly, so an iPhone Shortcut sends your daily steps to the Sheet at 7 PM (with a reminder if you're under ${formatSteps(stepGoal())}) and again at 11:55 PM. Setup steps are in the README under "Steps from Apple Health".</p>
-            <button class="primary" data-action="steps-shortcut">Copy Shortcut Link</button>
+            <p class="muted">Build the Shortcut on ${profileById(profileId).name}'s own iPhone: it reads the Health data of the phone it runs on.</p>
+            <button class="primary" data-action="steps-shortcut">Copy ${profileById(profileId).name}'s Shortcut Link</button>
             <button data-action="steps-refresh">Fetch Steps Now</button>
             ${shortcutUrl ? `<textarea class="shortcut-url" readonly rows="3">${escapeHtml(shortcutUrl)}</textarea><p class="muted">This link holds a write-only steps password. It can add step counts but can't read your workouts.</p>` : ""}
           </section>`
@@ -2051,6 +2055,9 @@ async function onHashChange(): Promise<void> {
   if (next === profileId) return;
   view = "today";
   drafts = {};
+  shortcutUrl = "";
+  syncMessage = "";
+  planOpen = false;
   rest = null;
   lastTimerZero = false;
   await refresh();

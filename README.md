@@ -39,7 +39,7 @@ A web app can't read Apple Health, so an iPhone Shortcut does it: it reads today
 
 **1. Update the script (once).** Paste the latest [`apps-script/Code.gs`](apps-script/Code.gs) into the Sheet's Apps Script, save, then **Deploy → Manage deployments → Edit → New version**. This adds the `Steps` tab and the `Deload` column.
 
-**2. Get your Shortcut link.** In the app: **Data → Copy Shortcut Link**. The link holds a separate *steps password*. It can only add step counts and can't read your workouts. It ends in `&days=`.
+**2. Get your Shortcut link.** In the app, pick your profile, then **Data → Copy [name]'s Shortcut Link**. The link names the profile (`profile=jared` or `profile=wendy`), so steps land on the right person. The link holds a separate *steps password*. It can only add step counts and can't read your workouts. It ends in `&days=`.
 
 **3. Build the Shortcut** (Shortcuts app → **+**, name it `Log Steps`):
 
@@ -61,6 +61,8 @@ Check the number against the Health app's Steps for today. If you wear the Garmi
 
 - **7:00 PM**, Daily, **Run Immediately** (turn off *Notify When Run*) → Run Shortcut `Log Steps`. This is your evening step reminder.
 - **11:55 PM**, Daily, Run Immediately → a copy of `Log Steps` with the **If** block removed (`Log Steps (quiet)`). It records the day's final count without a late alert.
+
+**Wendy (or anyone else on the app):** do steps 2–4 on *her* iPhone with Wendy's profile selected, because the Shortcut reads the Health data of the phone it runs on. Connect her phone to the Sheet first, either with **Copy Setup Link for Another Phone** from your phone or by entering the URL and sync password. Her steps show on her Train tab and Calendar. She has no dated plan, so she sees steps only, with no deload weeks or stretch list.
 
 If the phone was off at 11:55 PM, that day keeps its 7 PM count. Run the Shortcut by hand before midnight to update it.
 
