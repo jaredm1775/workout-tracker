@@ -67,7 +67,8 @@ function checkStepsToken_(token) {
 // Days are split on ";" because Shortcuts may write numbers with a thousands separator ("6,240").
 function parseStepDays_(days) {
   var list = Array.isArray(days) ? days : String(days || "").split(";").map(function (pair) {
-    var parts = pair.trim().split(":");
+    // Shortcuts can slip in a space (sent as "+") or a line break before the date.
+    var parts = pair.replace(/[\s+\u00a0]/g, "").split(":");
     return { date: parts[0], steps: parts[1] };
   });
   return list.filter(function (day) {
