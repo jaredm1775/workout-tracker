@@ -622,7 +622,7 @@ h3 {
 
 .month-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   margin-top: 12px;
 }
@@ -1119,4 +1119,374 @@ h3 {
   .row-actions {
     width: auto;
   }
+}
+
+/* ---------- Plan: deload weeks, rest days, cardio, steps ---------- */
+
+:root {
+  --deload: #f0c674;
+  --deload-tint: rgba(240, 198, 116, 0.13);
+  --cardio: #6cb6ff;
+}
+
+.plan-card.deload {
+  border-color: rgba(240, 198, 116, 0.45);
+}
+
+.plan-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.plan-head:active {
+  transform: none;
+}
+
+.plan-head > span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.plan-head h2 {
+  margin: 2px 0 2px;
+}
+
+.plan-card.deload .plan-head h2 {
+  color: var(--deload);
+}
+
+.plan-head .chevron {
+  transform: rotate(0deg);
+}
+
+.plan-head .chevron.open {
+  transform: rotate(90deg);
+}
+
+.plan-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+
+.plan-row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  font-size: 0.92rem;
+}
+
+.plan-row.deload {
+  background: var(--deload-tint);
+}
+
+.plan-row.deload .plan-phase {
+  color: var(--deload);
+}
+
+.plan-row.current {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.plan-week {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.plan-phase {
+  font-weight: 600;
+}
+
+.today-plan {
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.steps-line {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 0.92rem;
+}
+
+.steps-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.steps-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--muted);
+}
+
+.steps-line.partial .steps-track span {
+  background: var(--deload);
+}
+
+.steps-line.goal .steps-track span {
+  background: var(--accent);
+}
+
+.stretch-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.stretch-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.stretch-box {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  border: 2px solid var(--line);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.stretch-item.ticked {
+  color: var(--muted);
+}
+
+.stretch-item.ticked .stretch-box {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.stretch-label {
+  margin-top: 14px;
+}
+
+.deload-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--deload-tint);
+  border: 1px solid rgba(240, 198, 116, 0.4);
+}
+
+.deload-banner strong {
+  color: var(--deload);
+}
+
+.deload-banner span {
+  font-size: 0.92rem;
+}
+
+.deload-banner .small,
+.ghost-link {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+  align-self: flex-start;
+}
+
+.ghost-link {
+  margin-top: 10px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.week-day.deload:not(.hit) {
+  background: var(--deload-tint);
+}
+
+/* Month grid with plan marks */
+.month-cell {
+  position: relative;
+  aspect-ratio: auto;
+  min-height: 60px;
+  gap: 1px;
+  padding: 6px 0 9px;
+  color: var(--text);
+}
+
+.month-cell.deload {
+  background: var(--deload-tint);
+}
+
+.month-cell.hit {
+  background: var(--accent-dim);
+}
+
+.month-cell.missed {
+  box-shadow: inset 0 0 0 1px rgba(240, 113, 120, 0.55);
+}
+
+.month-cell.future .cell-num,
+.month-cell.future .cell-plan {
+  opacity: 0.6;
+}
+
+.cell-num {
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.cell-plan {
+  min-height: 12px;
+  font-size: 0.62rem;
+  line-height: 1.1;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.month-cell.hit .cell-plan {
+  color: var(--text);
+}
+
+.month-cell.rest .cell-plan {
+  font-style: italic;
+}
+
+.month-cell.stretched .cell-plan {
+  color: var(--accent);
+}
+
+.cell-marks {
+  display: flex;
+  gap: 3px;
+  min-height: 6px;
+}
+
+.cardio-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--cardio);
+}
+
+.cardio-dot.on {
+  background: var(--cardio);
+}
+
+.steps-bar {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.steps-bar.low {
+  background: var(--line);
+}
+
+.steps-bar.partial {
+  background: var(--deload);
+  right: 40%;
+}
+
+.steps-bar.goal {
+  background: var(--accent);
+}
+
+.block-tag {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.58rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cal-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-legend .steps-bar {
+  position: static;
+  display: inline-block;
+  width: 14px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.legend-swatch.deload {
+  background: rgba(240, 198, 116, 0.35);
+}
+
+.week-summary {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.cal-empty {
+  margin-top: 8px;
+}
+
+.shortcut-url {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-card);
+  color: var(--text);
+  font: 0.8rem ui-monospace, monospace;
+  word-break: break-all;
+}
+
+.cardio-row .stepper-field {
+  grid-column: 1 / -1;
 }

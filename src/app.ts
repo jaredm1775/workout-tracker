@@ -15,6 +15,8 @@ import {
   exportBackup,
   getMilestoneState,
   getSettings,
+  getSteps,
+  getStretchState,
   getSyncConfig,
   getWorkout,
   importBackup,
@@ -23,6 +25,7 @@ import {
   requestPersistentStorage,
   saveMilestoneState,
   saveSettings,
+  saveStretchState,
   saveWorkout,
   validateBackup,
   type RestoreResult,
@@ -56,6 +59,18 @@ import {
   todayDate,
 } from "./progression";
 import {
+  addDays,
+  cardioMinutes,
+  deloadTarget,
+  planOverview,
+  planWeek,
+  plannedFor,
+  sessionSwaps,
+  stepLevel,
+  DEFAULT_STEP_GOAL,
+  type PlanWeekInfo,
+} from "./schedule";
+import {
   elapsedSeconds,
   formatClock,
   remainingSeconds,
@@ -69,11 +84,13 @@ import {
   flushNow,
   onSyncChange,
   parseSetupHash,
+  pullSteps,
   resendEverything,
   restoreFromSheet,
   scheduleSync,
   setupLink,
   startSyncLoop,
+  stepsShortcutUrl,
   syncState,
   type SyncState,
 } from "./sync";
@@ -112,6 +129,13 @@ let collapsedOverride: Record<string, boolean> = {};
 let openNotes = new Set<string>();
 let syncConfig: SyncConfig | null = null;
 let syncMessage = "";
+// Daily step totals from Apple Health (via the iPhone Shortcut and the Sheet), cached on the phone.
+let steps: Record<string, number> = {};
+let stepsPulledAt = 0;
+// Rest-day stretch checklist ticks per date.
+let stretchDone: Record<string, number[]> = {};
+let planOpen = false;
+let shortcutUrl = "";
 let progressRange = 12;
 let progressExercise: string | null = null;
 let progressMetric: "e1rm" | "top" = "e1rm";
@@ -143,14 +167,19 @@ function sessionExercises(): Exercise[] {
   return (dayById(activeWorkout.dayId)?.exercises ?? []).map((slot) => swappedExercise(slot, swaps));
 }
 
-// The program's set count plus this session's added or removed sets, never hiding a logged set.
+// Sets the plan calls for today. Deload sessions keep every set; only the weight drops.
+function plannedSets(exercise: Exercise): number {
+  return exercise.sets;
+}
+
+// The planned set count plus this session's added or removed sets, never hiding a logged set.
 function setCount(exercise: Exercise): number {
   const extra = activeWorkout?.extraSets?.[exercise.id] ?? 0;
   const highestLogged = Math.max(
     0,
     ...(activeWorkout?.sets.filter((set) => set.exerciseId === exercise.id).map((set) => set.setIndex + 1) ?? []),
   );
-  return Math.max(1, exercise.sets + extra, highestLogged);
+  return Math.max(1, plannedSets(exercise) + extra, highestLogged);
 }
 
 function sessionElapsed(): number {
@@ -182,6 +211,8 @@ async function refresh(): Promise<void> {
   workouts = await listWorkouts(profileId);
   milestones = mergeMilestones(milestoneCatalog(profileId), await getMilestoneState(profileId));
   syncConfig = await getSyncConfig();
+  steps = await getSteps(profileId);
+  stretchDone = await getStretchState(profileId);
   if (settings.activeWorkoutId) {
     activeWorkout = (await getWorkout(profileId, settings.activeWorkoutId)) ?? null;
     if (!activeWorkout) {
@@ -202,10 +233,16 @@ async function refresh(): Promise<void> {
   seedDrafts();
 }
 
+// The weight to open a set with: ~55% in a deload session, otherwise the normal progression.
+function sessionTarget(exercise: Exercise): number | null {
+  if (exercise.cardio) return 0;
+  return activeWorkout?.deload ? deloadTarget(exercise, workouts) : nextTargetWeight(exercise, workouts);
+}
+
 function seedDrafts(): void {
   if (!activeWorkout) return;
   for (const exercise of sessionExercises()) {
-    const suggested = nextTargetWeight(exercise, workouts) ?? lastWeight(workouts, exercise.id) ?? 0;
+    const suggested = sessionTarget(exercise) ?? lastWeight(workouts, exercise.id) ?? 0;
     for (let i = 0; i < setCount(exercise); i += 1) {
       const logged = activeWorkout.sets.find(
         (set) => set.exerciseId === exercise.id && set.setIndex === i,
@@ -249,15 +286,18 @@ function restForNextSet(): number | undefined {
 
 async function startWorkout(dayId: string): Promise<void> {
   const day = dayById(dayId);
-  const swaps = day ? carriedSwaps(day, workouts) : undefined;
+  const date = todayDate();
+  const swaps = day ? sessionSwaps(currentProgram(), day, date, carriedSwaps(day, workouts), workouts) : undefined;
+  const deload = planWeek(currentProgram().schedule, date)?.phase === "deload";
   const workout: Workout = {
     id: newId(),
     profileId,
     dayId,
-    date: todayDate(),
+    date,
     startedAt: new Date().toISOString(),
     sets: [],
     ...(swaps ? { swaps } : {}),
+    ...(deload ? { deload } : {}),
   };
   activeWorkout = workout;
   settings.activeWorkoutId = workout.id;
@@ -304,7 +344,37 @@ async function completeSet(exercise: Exercise, setIndex: number): Promise<void> 
   }
   await saveWorkout(activeWorkout);
   scheduleSync();
+  if (exercise.cardio || exercise.restSeconds <= 0) {
+    render();
+    return;
+  }
   await startRest(exercise.restSeconds);
+}
+
+// Switches the session between normal and deload sets, e.g. when joints feel beat up mid-block.
+async function toggleDeload(): Promise<void> {
+  if (!activeWorkout) return;
+  if (activeWorkout.deload) delete activeWorkout.deload;
+  else activeWorkout.deload = true;
+  activeWorkout.extraSets = undefined;
+  await saveWorkout(activeWorkout);
+  scheduleSync();
+  for (const exercise of sessionExercises()) {
+    for (let i = 0; i < setCount(exercise); i += 1) {
+      const key = draftKey(exercise.id, i);
+      const logged = activeWorkout.sets.some((set) => set.exerciseId === exercise.id && set.setIndex === i);
+      if (!logged && !touchedDrafts.has(key)) delete drafts[key];
+    }
+  }
+  seedDraftsMissing();
+  render();
+}
+
+// Seeds only drafts that don't exist yet, keeping anything typed by hand.
+function seedDraftsMissing(): void {
+  const kept = drafts;
+  seedDrafts();
+  drafts = { ...drafts, ...kept };
 }
 
 // Adds a set (copying the last set's draft) or removes the last one if it isn't logged yet.
@@ -315,7 +385,7 @@ async function changeSetCount(exercise: Exercise, delta: number): Promise<void> 
     return;
   }
   const extraSets = { ...activeWorkout.extraSets };
-  extraSets[exercise.id] = count + delta - exercise.sets;
+  extraSets[exercise.id] = count + delta - plannedSets(exercise);
   if (!extraSets[exercise.id]) delete extraSets[exercise.id];
   activeWorkout.extraSets = extraSets;
   if (delta > 0) {
@@ -430,10 +500,18 @@ function lastFinishedDayId(): string | null {
   return finished?.dayId ?? null;
 }
 
+function isCardioId(exerciseId: string): boolean {
+  return Boolean(findExercise(profileId, exerciseId)?.cardio);
+}
+
 function setChips(sets: LoggedSet[]): string {
   return [...sets]
     .sort((a, b) => a.setIndex - b.setIndex)
-    .map((set) => `<span class="set-chip">${set.weight}<span class="times">×</span>${set.reps}</span>`)
+    .map((set) =>
+      isCardioId(set.exerciseId)
+        ? `<span class="set-chip">${set.reps} min</span>`
+        : `<span class="set-chip">${set.weight}<span class="times">×</span>${set.reps}</span>`,
+    )
     .join("");
 }
 
@@ -497,6 +575,243 @@ function renderTimer(): string {
   `;
 }
 
+
+// ---------- Plan: deload weeks, rest days, cardio, steps ----------
+
+function plan(): Program["schedule"] {
+  return currentProgram().schedule;
+}
+
+function shortMonthDay(dateKey: string): string {
+  return parseDateKey(dateKey).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+function planTitle(info: PlanWeekInfo): string {
+  if (info.weekNumber === 0) return "Deload Week · Before Block A";
+  if (info.phase === "deload") return `Week ${info.weekNumber} of ${info.totalWeeks} · Deload`;
+  return `Week ${info.weekNumber} of ${info.totalWeeks} · Block ${info.block ?? ""}`;
+}
+
+function nextDeload(info: PlanWeekInfo, dateKey: string): PlanWeekInfo | undefined {
+  const later = [...planOverview(plan(), dateKey), ...planOverview(plan(), addDays(info.weekStart, 7 * 13))];
+  return later.find((week) => week.phase === "deload" && week.weekStart > info.weekStart);
+}
+
+function planSubtitle(info: PlanWeekInfo, dateKey: string): string {
+  if (info.phase === "deload") {
+    const after = planWeek(plan(), addDays(info.weekEnd, 1));
+    const back = after?.block ? `Block ${after.block} starts ${shortMonthDay(after.weekStart)}` : "";
+    return ["Same sets at 50–60% weight", back].filter(Boolean).join(" · ");
+  }
+  const deload = nextDeload(info, dateKey);
+  return deload ? `Next deload week starts ${shortMonthDay(deload.weekStart)}` : "";
+}
+
+function stretchRoutine(): string[] {
+  return plan()?.rest?.routine ?? [];
+}
+
+function stretchState(dateKey: string): "done" | "partial" | "none" {
+  const ticks = stretchDone[dateKey]?.length ?? 0;
+  const total = stretchRoutine().length;
+  if (!ticks) return "none";
+  return total && ticks >= total ? "done" : "partial";
+}
+
+function stepGoal(): number {
+  return plan()?.stepGoal ?? DEFAULT_STEP_GOAL;
+}
+
+function formatSteps(count: number): string {
+  return count.toLocaleString("en-US");
+}
+
+function workoutsOn(dateKey: string): Workout[] {
+  return workouts.filter((workout) => workout.finishedAt && workout.date === dateKey);
+}
+
+function cardioOn(dateKey: string): number {
+  return workoutsOn(dateKey).reduce((sum, workout) => sum + cardioMinutes(workout, isCardioId), 0);
+}
+
+function plannedLabel(dateKey: string): string {
+  const planned = plannedFor(currentProgram(), dateKey);
+  if (!planned) return "";
+  if (planned.kind === "rest") return "Rest day · 15-min stretch + walk";
+  return `${planned.day.name}${planned.cardio ? " + Zone 2 cardio" : ""}`;
+}
+
+function renderStepsLine(dateKey: string): string {
+  const count = steps[dateKey];
+  const goal = stepGoal();
+  const level = stepLevel(count, plan());
+  const percent = count == null ? 0 : Math.min(100, Math.round((count / goal) * 100));
+  const text =
+    count == null
+      ? Object.keys(steps).length
+        ? "No step reading yet"
+        : "Steps: connect the iPhone Shortcut in Data"
+      : count >= goal
+        ? `${formatSteps(count)} steps · Goal hit`
+        : `${formatSteps(count)} / ${formatSteps(goal)} steps · ${formatSteps(goal - count)} to go`;
+  return `
+    <div class="steps-line ${level}">
+      <div class="steps-track"><span style="width:${percent}%"></span></div>
+      <span class="muted">${text}</span>
+    </div>`;
+}
+
+function renderStretchList(dateKey: string): string {
+  const routine = stretchRoutine();
+  if (!routine.length) return "";
+  const ticked = new Set(stretchDone[dateKey] ?? []);
+  return `
+    <div class="stretch-list">
+      ${routine
+        .map(
+          (item, index) => `
+        <button class="stretch-item ${ticked.has(index) ? "ticked" : ""}" data-stretch-date="${dateKey}" data-stretch-index="${index}" aria-pressed="${ticked.has(index)}">
+          <span class="stretch-box" aria-hidden="true">${ticked.has(index) ? "✓" : ""}</span>
+          <span>${escapeHtml(item)}</span>
+        </button>`,
+        )
+        .join("")}
+    </div>`;
+}
+
+async function toggleStretch(dateKey: string, index: number): Promise<void> {
+  const ticked = new Set(stretchDone[dateKey] ?? []);
+  if (ticked.has(index)) ticked.delete(index);
+  else ticked.add(index);
+  stretchDone = { ...stretchDone, [dateKey]: [...ticked].sort((a, b) => a - b) };
+  if (!ticked.size) delete stretchDone[dateKey];
+  await saveStretchState(profileId, stretchDone);
+  render();
+}
+
+function renderPlanList(today: string): string {
+  return `
+    <div class="plan-list">
+      ${planOverview(plan(), today)
+        .map((week) => {
+          const current = today >= week.weekStart && today <= week.weekEnd;
+          const label = week.phase === "deload" ? "Deload" : `Block ${week.block ?? ""}`;
+          return `
+          <div class="plan-row ${week.phase} ${current ? "current" : ""}">
+            <span class="plan-week">${week.weekNumber === 0 ? "0" : week.weekNumber}</span>
+            <span>${shortMonthDay(week.weekStart)} – ${shortMonthDay(week.weekEnd)}</span>
+            <span class="plan-phase">${label}</span>
+          </div>`;
+        })
+        .join("")}
+    </div>`;
+}
+
+// The plan card at the top of Today and Calendar.
+function renderPlanCard(dateKey: string, withToday: boolean): string {
+  const info = planWeek(plan(), dateKey);
+  const today = todayDate();
+  if (!plan()) {
+    // Profiles without a dated plan still get today's steps.
+    return withToday
+      ? `<section class="card plan-card">
+          <div class="label">Steps Today</div>
+          ${renderStepsLine(today)}
+        </section>`
+      : "";
+  }
+  if (!info) {
+    const start = planOverview(plan(), plan()!.start)[0];
+    return `
+      <section class="card plan-card">
+        <div class="label">Plan</div>
+        <h2>Starts ${shortMonthDay(start.weekStart)}</h2>
+        ${withToday ? renderStepsLine(today) : ""}
+      </section>`;
+  }
+  const planned = plannedFor(currentProgram(), today);
+  const isRest = planned?.kind === "rest";
+  return `
+    <section class="card plan-card ${info.phase}">
+      <button class="plan-head" data-action="plan-toggle" aria-expanded="${planOpen}">
+        <span>
+          <span class="label">Plan</span>
+          <h2>${planTitle(info)}</h2>
+          <span class="muted">${planSubtitle(info, dateKey)}</span>
+        </span>
+        <span class="chevron ${planOpen ? "open" : ""}" aria-hidden="true">›</span>
+      </button>
+      ${planOpen ? renderPlanList(today) : ""}
+      ${
+        withToday
+          ? `<div class="today-plan">
+              <span class="label">Today</span>
+              <strong>${plannedLabel(today) || "Open day"}</strong>
+            </div>
+            ${renderStepsLine(today)}
+            ${isRest ? renderStretchList(today) : ""}`
+          : ""
+      }
+    </section>`;
+}
+
+// Totals for the plan week (Tue–Mon) holding `dateKey`, counting only days up to today.
+function weekSummary(dateKey: string): string {
+  const schedule = plan();
+  // Plan weeks run from the plan's start weekday (Tuesday), also before and after the plan.
+  // Without a plan, weeks run Sunday to Saturday like the calendar grid.
+  const startDay = schedule ? parseDateKey(schedule.start).getDay() : 0;
+  const offset = (parseDateKey(dateKey).getDay() - startDay + 7) % 7;
+  const info = { weekStart: addDays(dateKey, -offset) };
+  const today = todayDate();
+  let lifts = 0;
+  let liftsPlanned = 0;
+  let cardio = 0;
+  let cardioPlanned = 0;
+  let stepDays = 0;
+  let stepTracked = 0;
+  let stretch = 0;
+  let restDays = 0;
+  for (let i = 0; i < 7; i += 1) {
+    const key = addDays(info.weekStart, i);
+    const planned = plannedFor(currentProgram(), key);
+    if (planned?.kind === "lift") {
+      liftsPlanned += 1;
+      if (planned.cardio) cardioPlanned += 1;
+    }
+    if (planned?.kind === "rest") restDays += 1;
+    if (key > today) continue;
+    if (workoutsOn(key).some((workout) => workout.sets.some((set) => !isCardioId(set.exerciseId)))) lifts += 1;
+    if (cardioOn(key) > 0) cardio += 1;
+    if (steps[key] != null) {
+      stepTracked += 1;
+      if (steps[key] >= stepGoal()) stepDays += 1;
+    }
+    if (planned?.kind === "rest" && stretchState(key) === "done") stretch += 1;
+  }
+  const parts = [
+    liftsPlanned ? `${lifts}/${liftsPlanned} lifts` : "",
+    cardioPlanned ? `${cardio}/${cardioPlanned} cardio` : "",
+    stepTracked ? `${stepDays}/${stepTracked} days ≥${Math.round(stepGoal() / 1000)}k steps` : "",
+    restDays ? `${stretch}/${restDays} stretch` : "",
+  ].filter(Boolean);
+  return parts.length ? `<div class="week-summary">${parts.join(" · ")}</div>` : "";
+}
+
+async function refreshSteps(force = false): Promise<void> {
+  if (!syncConfig) return;
+  if (!force && Date.now() - stepsPulledAt < 5 * 60_000) return;
+  stepsPulledAt = Date.now();
+  try {
+    const pulled = await pullSteps(profileId, addDays(todayDate(), -120));
+    if (!pulled) return;
+    steps = pulled;
+    if (view === "today" || view === "calendar") render();
+  } catch {
+    // Quietly keep the cached numbers; the Data screen shows sync problems.
+  }
+}
+
 function renderToday(): string {
   const suggested = suggestedDayId(days(), lastFinishedDayId());
   const activeDay = activeWorkout ? dayById(activeWorkout.dayId) : null;
@@ -508,6 +823,7 @@ function renderToday(): string {
   const today = todayDate();
   const dayWord = trained.length === 1 ? "Day" : "Days";
   return `
+    ${renderPlanCard(today, true)}
     <section class="card">
       <div class="week-head">
         <div>
@@ -524,6 +840,7 @@ function renderToday(): string {
               "week-day",
               key === today ? "today" : "",
               trainedSet.has(key) ? "hit" : "",
+              planWeek(plan(), key)?.phase === "deload" && plannedFor(currentProgram(), key)?.kind !== "rest" ? "deload" : "",
             ]
               .filter(Boolean)
               .join(" ");
@@ -655,6 +972,26 @@ function renderSetRow(exercise: Exercise, setIndex: number): string {
   const logged = activeWorkout?.sets.find(
     (set) => set.exerciseId === exercise.id && set.setIndex === setIndex,
   );
+  if (exercise.cardio) {
+    return `
+    <div class="set-row cardio-row" data-exercise="${exercise.id}" data-set="${setIndex}">
+      <div class="set-row-head">
+        <div class="set-label">Session</div>
+        <button class="done ${logged ? "complete" : ""}" data-complete="${exercise.id}" data-set="${setIndex}">
+          ${logged ? "Logged" : "Done"}
+        </button>
+      </div>
+      <div class="stepper-field">
+        <span class="muted">Minutes</span>
+        <div class="stepper">
+          <button data-step="reps" data-delta="-5" aria-label="Fewer minutes">−</button>
+          <input inputmode="numeric" data-field="reps" value="${draft.reps}" aria-label="Minutes" />
+          <button data-step="reps" data-delta="5" aria-label="More minutes">+</button>
+        </div>
+      </div>
+    </div>
+  `;
+  }
   return `
     <div class="set-row" data-exercise="${exercise.id}" data-set="${setIndex}">
       <div class="set-row-head">
@@ -740,12 +1077,21 @@ function renderWorkout(): string {
         </div>
       </div>
       ${day.notes ? `<p class="muted day-notes">${day.notes}</p>` : ""}
+      ${
+        activeWorkout.deload
+          ? `<div class="deload-banner">
+              <strong>Deload week</strong>
+              <span>Same sets and reps at about 55% of your working weights (50–60%). Every set should feel easy: stop 4+ reps short of failure. Next week's weights come from your last full week.</span>
+              <button class="small" data-action="deload-toggle">Use Normal Weights</button>
+            </div>`
+          : `<button class="small ghost-link" data-action="deload-toggle">Joints beat up? Switch to deload weights</button>`
+      }
     </section>
     ${day.exercises
       .map((slot) => {
         const exercise = swappedExercise(slot, activeWorkout?.swaps);
         const last = lastWorkingSets(workouts, exercise.id);
-        const next = nextTargetWeight(exercise, workouts);
+        const next = sessionTarget(exercise);
         const side = exercise.laterality === "per_side" ? " each side" : "";
         const count = loggedCount(exercise);
         const sets = setCount(exercise);
@@ -769,9 +1115,13 @@ function renderWorkout(): string {
                   ? `<div class="set-chips">${setChips(today)}</div>`
                   : ""
                 : `
-            <div class="muted">${sets} × ${exercise.repMin}–${exercise.repMax}${side} · Rest ${formatClock(exercise.restSeconds)}</div>
+            ${
+              exercise.cardio
+                ? `<div class="muted">${exercise.repMin}–${exercise.repMax} min · After lifting</div>`
+                : `<div class="muted">${sets} × ${exercise.repMin}–${exercise.repMax}${side} · Rest ${formatClock(exercise.restSeconds)}</div>
             <div class="muted">Last: ${formatLastSession(last)}</div>
-            <div>Next: ${next == null ? "Choose a starting weight" : `${next} lb`}</div>
+            <div>${activeWorkout?.deload ? "Deload" : "Next"}: ${next == null ? "Choose a starting weight" : `${next} lb`}</div>`
+            }
             ${exercise.notes ? `<div class="muted">${exercise.notes}</div>` : ""}
             ${renderSwap(slot, exercise, count)}
             ${renderNote(exercise)}
@@ -837,6 +1187,100 @@ function renderHistory(): string {
     .join("");
 }
 
+function renderCalendarCell(date: Date | null, byDate: Map<string, Workout[]>, today: string): string {
+  if (!date) return `<div class="month-cell empty"></div>`;
+  const key = formatDateKey(date);
+  const hit = byDate.has(key);
+  const planned = plannedFor(currentProgram(), key);
+  const week = planWeek(plan(), key);
+  const blockStart = week?.blockStart === key ? week.block : undefined;
+  const isPast = key < today;
+  // Only days inside the plan can be missed; earlier weeks followed the old rotation.
+  const missed = planned?.kind === "lift" && isPast && !hit && week != null;
+  const restDay = planned?.kind === "rest";
+  const stretch = restDay ? stretchState(key) : "none";
+  const cardioDone = cardioOn(key) > 0;
+  const level = stepLevel(steps[key], plan());
+  const classes = [
+    "month-cell",
+    hit ? "hit" : "",
+    missed ? "missed" : "",
+    restDay ? "rest" : "",
+    stretch === "done" ? "stretched" : "",
+    week?.phase === "deload" && !restDay ? "deload" : "",
+    key === selectedCalendarDate ? "selected" : "",
+    key === today ? "today" : "",
+    key > today ? "future" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const tag = planned?.kind === "lift" ? (planned.day.short ?? planned.day.name.slice(0, 2)) : restDay ? "Rest" : "";
+  const label = [
+    dayDate(key),
+    plannedLabel(key),
+    hit ? "trained" : missed ? "missed" : "",
+    steps[key] != null ? `${formatSteps(steps[key])} steps` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return `
+    <button class="${classes}" data-month-date="${key}" aria-label="${label}">
+      ${blockStart ? `<span class="block-tag">${blockStart}</span>` : ""}
+      <span class="cell-num">${date.getDate()}</span>
+      <span class="cell-plan">${tag}</span>
+      <span class="cell-marks">
+        ${
+          planned?.kind === "lift" && planned.cardio
+            ? `<i class="cardio-dot ${cardioDone ? "on" : ""}" title="Cardio"></i>`
+            : cardioDone
+              ? `<i class="cardio-dot on" title="Cardio"></i>`
+              : ""
+        }
+      </span>
+      <span class="steps-bar ${level}"></span>
+    </button>`;
+}
+
+function renderCalendarDetail(byDate: Map<string, Workout[]>, today: string): string {
+  const key = selectedCalendarDate;
+  const selected = byDate.get(key) ?? [];
+  const planned = plannedFor(currentProgram(), key);
+  const info = planWeek(plan(), key);
+  const minutes = cardioOn(key);
+  const count = steps[key];
+  const facts = [
+    info ? planTitle(info) : "",
+    planned ? `Planned: ${plannedLabel(key)}` : "",
+    minutes ? `Cardio: ${minutes} min` : planned?.kind === "lift" && planned.cardio && key <= today ? "Cardio: not logged" : "",
+    count != null ? `Steps: ${formatSteps(count)}${count >= stepGoal() ? " · goal hit" : ""}` : "",
+  ].filter(Boolean);
+  return `
+    <section class="card">
+      <h3>${dayDate(key)}</h3>
+      ${facts.map((fact) => `<div class="muted">${fact}</div>`).join("")}
+      ${
+        selected.length
+          ? selected
+              .map((workout) => {
+                const day = dayLabel(profileId, workout.dayId);
+                const lines = setLines(workout);
+                return `
+                  <div class="cal-detail">
+                    <div class="muted">${historyMeta(workout)}${workout.deload ? " · Deload" : ""}</div>
+                    <h3>${day.name}</h3>
+                    ${day.focus ? `<div class="muted">${day.focus}</div>` : ""}
+                    ${lines || `<div class="muted">No sets logged.</div>`}
+                  </div>`;
+              })
+              .join("")
+          : planned?.kind === "rest"
+            ? ""
+            : `<div class="muted cal-empty">No workout logged</div>`
+      }
+      ${planned?.kind === "rest" && key <= today ? `<div class="label stretch-label">Stretch</div>${renderStretchList(key)}` : ""}
+    </section>`;
+}
+
 function renderCalendar(): string {
   const today = todayDate();
   const week = weekDates();
@@ -845,10 +1289,10 @@ function renderCalendar(): string {
   const monthEnd = formatDateKey(new Date(calendarYear, calendarMonth + 1, 0));
   const monthCount = uniqueFinishedDates(workouts, monthStart, monthEnd).length;
   const byDate = finishedWorkoutsByDate(workouts);
-  const selected = byDate.get(selectedCalendarDate) ?? [];
   const weekWord = weekCount === 1 ? "Day" : "Days";
   const monthWord = monthCount === 1 ? "Day" : "Days";
   return `
+    ${renderPlanCard(selectedCalendarDate, false)}
     <section class="card">
       <div class="month-nav">
         <button data-cal-shift="-1" aria-label="Previous month">‹</button>
@@ -859,46 +1303,17 @@ function renderCalendar(): string {
       <div class="month-grid">
         ${WEEKDAY_LETTERS.map((letter) => `<div class="month-dow">${letter}</div>`).join("")}
         ${monthCells(calendarYear, calendarMonth)
-          .map((date) => {
-            if (!date) return `<div class="month-cell empty"></div>`;
-            const key = formatDateKey(date);
-            const hit = byDate.has(key);
-            const classes = [
-              "month-cell",
-              hit ? "hit" : "",
-              key === selectedCalendarDate ? "selected" : "",
-              key === today ? "today" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return `
-              <button class="${classes}" data-month-date="${key}">
-                <span>${date.getDate()}</span>
-                ${hit ? `<span class="month-dot"></span>` : `<span class="month-dot spacer"></span>`}
-              </button>`;
-          })
+          .map((date) => renderCalendarCell(date, byDate, today))
           .join("")}
       </div>
+      <div class="cal-legend">
+        ${plan() ? `<span><i class="legend-swatch deload"></i>Deload week</span><span><i class="cardio-dot on"></i>Cardio</span>` : ""}
+        <span><i class="steps-bar goal"></i>${Math.round(stepGoal() / 1000)}k steps</span>
+        <span><i class="steps-bar partial"></i>7k+</span>
+      </div>
+      ${weekSummary(selectedCalendarDate)}
     </section>
-    <section class="card">
-      ${
-        selected.length
-          ? selected
-              .map((workout) => {
-                const day = dayLabel(profileId, workout.dayId);
-                const lines = setLines(workout);
-                return `
-                  <div class="cal-detail">
-                    <div class="muted">${historyMeta(workout)}</div>
-                    <h3>${day.name}</h3>
-                    ${day.focus ? `<div class="muted">${day.focus}</div>` : ""}
-                    ${lines || `<div class="muted">No sets logged.</div>`}
-                  </div>`;
-              })
-              .join("")
-          : `<div class="muted">${dayDate(selectedCalendarDate)} · No workout logged</div>`
-      }
-    </section>
+    ${renderCalendarDetail(byDate, today)}
   `;
 }
 
@@ -1130,6 +1545,18 @@ function renderSync(): string {
       <button class="danger" data-action="sync-disconnect">Disconnect This Phone</button>
       ${syncMessage ? `<p class="sync-message">${syncMessage}</p>` : ""}
     </section>
+    ${
+      syncConfig
+        ? `<section class="card">
+            <h3>Steps from Apple Health · ${profileById(profileId).name}</h3>
+            <p class="muted">A web app can't read Apple Health directly, so an iPhone Shortcut sends your daily steps to the Sheet at 7 PM (with a reminder if you're under ${formatSteps(stepGoal())}) and again at 11:55 PM. Setup steps are in the README under "Steps from Apple Health".</p>
+            <p class="muted">Build the Shortcut on ${profileById(profileId).name}'s own iPhone: it reads the Health data of the phone it runs on.</p>
+            <button class="primary" data-action="steps-shortcut">Copy ${profileById(profileId).name}'s Shortcut Link</button>
+            <button data-action="steps-refresh">Fetch Steps Now</button>
+            ${shortcutUrl ? `<textarea class="shortcut-url" readonly rows="3">${escapeHtml(shortcutUrl)}</textarea><p class="muted">This link holds a write-only steps password. It can add step counts but can't read your workouts.</p>` : ""}
+          </section>`
+        : ""
+    }
   `;
 }
 
@@ -1170,6 +1597,7 @@ async function afterConnect(result: RestoreResult | null, lead: string): Promise
   syncMessage = result?.added
     ? `${lead} ${restoredLabel(result)} Your history on this phone is being sent to the Sheet.`
     : `${lead} Your history on this phone is being sent to the Sheet.`;
+  void refreshSteps(true);
 }
 
 async function restoreNow(): Promise<void> {
@@ -1294,6 +1722,51 @@ function bind(): void {
       const next = shiftMonth(calendarYear, calendarMonth, Number(target.dataset.calShift));
       calendarYear = next.year;
       calendarMonth = next.month;
+      render();
+      return;
+    }
+
+    if (target.dataset.action === "plan-toggle") {
+      planOpen = !planOpen;
+      render();
+      return;
+    }
+
+    if (target.dataset.stretchDate && target.dataset.stretchIndex != null) {
+      await toggleStretch(target.dataset.stretchDate, Number(target.dataset.stretchIndex));
+      return;
+    }
+
+    if (target.dataset.action === "deload-toggle") {
+      await toggleDeload();
+      return;
+    }
+
+    if (target.dataset.action === "steps-shortcut") {
+      syncMessage = "Getting the Shortcut link…";
+      render();
+      try {
+        shortcutUrl = await stepsShortcutUrl(profileId);
+        try {
+          await navigator.clipboard.writeText(shortcutUrl);
+          syncMessage = "Shortcut link copied. Paste it into the Shortcut's URL step (see README).";
+        } catch {
+          syncMessage = "Copy the link below into the Shortcut's URL step.";
+        }
+      } catch (error) {
+        syncMessage = error instanceof Error ? error.message : "Could not get the Shortcut link.";
+      }
+      render();
+      return;
+    }
+
+    if (target.dataset.action === "steps-refresh") {
+      syncMessage = "Fetching steps…";
+      render();
+      stepsPulledAt = 0;
+      await refreshSteps(true);
+      const latest = Object.keys(steps).sort().pop();
+      syncMessage = latest ? `Steps up to ${dayDate(latest)}: ${formatSteps(steps[latest])}.` : "No steps in the Sheet yet. Run the Shortcut once.";
       render();
       return;
     }
@@ -1582,11 +2055,16 @@ async function onHashChange(): Promise<void> {
   if (next === profileId) return;
   view = "today";
   drafts = {};
+  shortcutUrl = "";
+  syncMessage = "";
+  planOpen = false;
   rest = null;
   lastTimerZero = false;
   await refresh();
   if (settings.activeWorkoutId) view = "workout";
   render();
+  stepsPulledAt = 0;
+  void refreshSteps();
 }
 
 const VIEW_KEY = "workout-tracker:view";
@@ -1620,6 +2098,7 @@ export async function startApp(): Promise<void> {
   onSyncChange(updateSyncIndicators);
   startSyncLoop();
   await connectFromSetupHash();
+  void refreshSteps();
   window.addEventListener("hashchange", () => {
     void onHashChange();
   });
@@ -1629,6 +2108,7 @@ export async function startApp(): Promise<void> {
   }, 1000);
   window.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && view === "workout") updateClocks();
+    if (document.visibilityState === "visible") void refreshSteps();
   });
   window.addEventListener("pageshow", () => {
     if (view === "workout") updateClocks();

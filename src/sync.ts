@@ -4,6 +4,7 @@ import {
   getSyncConfig,
   getSyncQueue,
   mergeRestored,
+  mergeSteps,
   saveSyncConfig,
   type RestoreResult,
 } from "./db";
@@ -142,6 +143,7 @@ export function workoutToWire(workout: Workout, updatedAt = new Date().toISOStri
       dayId: workout.dayId,
       notes: jsonOrBlank(workout.notes),
       swaps: jsonOrBlank(workout.swaps),
+      deload: workout.deload ? "yes" : "",
     },
     sets: sets.map((set) => ({
       workoutId: workout.id,
@@ -182,9 +184,12 @@ interface SheetReply {
   error?: string;
   workouts?: RestoredWorkout[];
   milestones?: Record<string, Record<string, boolean>>;
+  steps?: unknown;
+  stepsToken?: string;
 }
 
-export interface RestoredWorkout extends Omit<Workout, "finishedAt" | "notes" | "swaps"> {
+export interface RestoredWorkout extends Omit<Workout, "finishedAt" | "notes" | "swaps" | "deload"> {
+  deload?: boolean | string;
   finishedAt?: string | null;
   dayName?: string;
   // JSON text from the Sheet.
@@ -238,8 +243,55 @@ export function restoredToWorkouts(rows: RestoredWorkout[]): Workout[] {
         sets: row.sets ?? [],
         ...(notes ? { notes } : {}),
         ...(swaps ? { swaps } : {}),
+        ...(isYes(row.deload) ? { deload: true } : {}),
       };
     });
+}
+
+function isYes(value: unknown): boolean {
+  return value === true || (typeof value === "string" && ["yes", "true"].includes(value.trim().toLowerCase()));
+}
+
+// Step rows from the Sheet ({date, steps} objects) as a date -> steps map. Bad rows are dropped.
+export function parseStepRows(rows: unknown): Record<string, number> {
+  const days: Record<string, number> = {};
+  if (!Array.isArray(rows)) return days;
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const { date, steps } = row as { date?: unknown; steps?: unknown };
+    const count = Number(steps);
+    if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(count) && count >= 0) {
+      days[date] = Math.round(count);
+    }
+  }
+  return days;
+}
+
+// Pulls step totals the iPhone Shortcut sent to the Sheet, from `since` on, into the phone's cache.
+export async function pullSteps(profileId: string, since: string): Promise<Record<string, number> | null> {
+  const config = await getSyncConfig();
+  if (!config) return null;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+  const reply = await call(config, { action: "stepsSince", profile: profileId, since });
+  if (!Array.isArray(reply.steps)) {
+    throw new Error("The Sheet script is out of date. Paste the latest apps-script/Code.gs and deploy a new version.");
+  }
+  return mergeSteps(profileId, parseStepRows(reply.steps));
+}
+
+// The write-only password the Shortcut uses. It can only add step counts, never read workouts.
+export async function stepsShortcutUrl(profileId: string): Promise<string> {
+  const config = await getSyncConfig();
+  if (!config) throw new Error("Connect a Sheet first.");
+  const reply = await call(config, { action: "stepsToken" });
+  if (!reply.stepsToken) {
+    throw new Error("The Sheet script is out of date. Paste the latest apps-script/Code.gs, run setup, and deploy a new version.");
+  }
+  const url = new URL(config.url);
+  url.searchParams.set("action", "steps");
+  url.searchParams.set("token", reply.stepsToken);
+  url.searchParams.set("profile", profileId);
+  return `${url.toString()}&days=`;
 }
 
 // Pulls history back from the Sheet. Only adds what this phone is missing, so
