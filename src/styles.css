@@ -1490,3 +1490,8 @@ h3 {
 .cardio-row .stepper-field {
   grid-column: 1 / -1;
 }
+
+.app-version {
+  text-align: center;
+  font-size: 0.8rem;
+}

@@ -136,6 +136,9 @@ let stepsPulledAt = 0;
 let stretchDone: Record<string, number[]> = {};
 let planOpen = false;
 let shortcutUrl = "";
+// Status line inside the Steps card (kept apart from the Sheet sync message so it's seen).
+let stepsMessage = "";
+let shortcutLoading = false;
 let progressRange = 12;
 let progressExercise: string | null = null;
 let progressMetric: "e1rm" | "top" = "e1rm";
@@ -649,8 +652,12 @@ function renderStepsLine(dateKey: string): string {
   const text =
     count == null
       ? Object.keys(steps).length
-        ? "No step reading yet"
-        : "Steps: connect the iPhone Shortcut in Data"
+        ? "No step reading yet today"
+        : stepsError
+          ? `Steps: ${stepsError}`
+          : syncConfig
+            ? "No steps received yet. Run the Log Steps Shortcut, then Data → Fetch Steps Now"
+            : "Steps: connect the Sheet and the iPhone Shortcut in Data"
       : count >= goal
         ? `${formatSteps(count)} steps · Goal hit`
         : `${formatSteps(count)} / ${formatSteps(goal)} steps · ${formatSteps(goal - count)} to go`;
@@ -798,6 +805,9 @@ function weekSummary(dateKey: string): string {
   return parts.length ? `<div class="week-summary">${parts.join(" · ")}</div>` : "";
 }
 
+// Why the last step pull failed, shown on Train and Data so a stale script is easy to spot.
+let stepsError = "";
+
 async function refreshSteps(force = false): Promise<void> {
   if (!syncConfig) return;
   if (!force && Date.now() - stepsPulledAt < 5 * 60_000) return;
@@ -806,10 +816,12 @@ async function refreshSteps(force = false): Promise<void> {
     const pulled = await pullSteps(profileId, addDays(todayDate(), -120));
     if (!pulled) return;
     steps = pulled;
-    if (view === "today" || view === "calendar") render();
-  } catch {
-    // Quietly keep the cached numbers; the Data screen shows sync problems.
+    stepsError = "";
+  } catch (error) {
+    // Keep the cached numbers, but say why nothing new arrived.
+    stepsError = error instanceof Error ? error.message : "Could not fetch steps from the Sheet.";
   }
+  if (view === "today" || view === "calendar") render();
 }
 
 function renderToday(): string {
@@ -1545,24 +1557,80 @@ function renderSync(): string {
       <button class="danger" data-action="sync-disconnect">Disconnect This Phone</button>
       ${syncMessage ? `<p class="sync-message">${syncMessage}</p>` : ""}
     </section>
-    ${
-      syncConfig
-        ? `<section class="card">
-            <h3>Steps from Apple Health · ${profileById(profileId).name}</h3>
-            <p class="muted">A web app can't read Apple Health directly, so an iPhone Shortcut sends your daily steps to the Sheet at 7 PM (with a reminder if you're under ${formatSteps(stepGoal())}) and again at 11:55 PM. Setup steps are in the README under "Steps from Apple Health".</p>
-            <p class="muted">Build the Shortcut on ${profileById(profileId).name}'s own iPhone: it reads the Health data of the phone it runs on.</p>
-            <button class="primary" data-action="steps-shortcut">Copy ${profileById(profileId).name}'s Shortcut Link</button>
-            <button data-action="steps-refresh">Fetch Steps Now</button>
-            ${shortcutUrl ? `<textarea class="shortcut-url" readonly rows="3">${escapeHtml(shortcutUrl)}</textarea><p class="muted">This link holds a write-only steps password. It can add step counts but can't read your workouts.</p>` : ""}
-          </section>`
-        : ""
-    }
   `;
+}
+
+// The link the iPhone Shortcut calls. It loads when Data opens, so Copy can run straight from the
+// tap: iOS Safari refuses clipboard writes that happen after waiting on the network.
+async function loadShortcutUrl(): Promise<void> {
+  if (!syncConfig || shortcutUrl || shortcutLoading) return;
+  shortcutLoading = true;
+  stepsMessage = "";
+  const forProfile = profileId;
+  try {
+    const url = await stepsShortcutUrl(forProfile);
+    if (forProfile === profileId) shortcutUrl = url;
+  } catch (error) {
+    stepsMessage = error instanceof Error ? error.message : "Could not get the Shortcut link.";
+  } finally {
+    shortcutLoading = false;
+  }
+  if (view === "backup") render();
+}
+
+function renderStepsCard(): string {
+  const name = profileById(profileId).name;
+  const body = !syncConfig
+    ? `<p class="sync-message">Connect this phone to the Google Sheet above first. ${name}'s Shortcut link appears here once it's connected.</p>`
+    : shortcutUrl
+      ? `<label class="field">
+          <span class="muted">${name}'s Shortcut link (tap the box to select it all)</span>
+          <textarea class="shortcut-url" readonly rows="4" data-select-all>${escapeHtml(shortcutUrl)}</textarea>
+        </label>
+        <button class="primary" data-action="steps-copy">Copy Link</button>
+        ${typeof navigator !== "undefined" && "share" in navigator ? `<button data-action="steps-share">Share Link…</button>` : ""}
+        <p class="muted">This link holds a write-only steps password. It can add step counts but can't read your workouts.</p>`
+      : shortcutLoading
+        ? `<p class="muted">Getting ${name}'s Shortcut link…</p>`
+        : `<button class="primary" data-action="steps-shortcut">Get ${name}'s Shortcut Link</button>`;
+  return `
+    <section class="card">
+      <h3>Steps from Apple Health · ${name}</h3>
+      <p class="muted">An iPhone Shortcut sends ${name}'s daily steps from Apple Health to the Sheet at 7 PM (with a reminder if under ${formatSteps(stepGoal())}) and again at 11:55 PM. Build it on ${name}'s own iPhone; setup steps are in the README under "Steps from Apple Health".</p>
+      ${body}
+      ${stepsMessage ? `<p class="sync-message">${escapeHtml(stepsMessage)}</p>` : ""}
+      ${syncConfig ? `<button data-action="steps-refresh">Fetch Steps Now</button>` : ""}
+    </section>`;
+}
+
+// Copies inside the tap itself; falls back to selecting the text for a manual copy.
+async function copyShortcutUrl(): Promise<void> {
+  const field = root.querySelector<HTMLTextAreaElement>(".shortcut-url");
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(shortcutUrl);
+    copied = true;
+  } catch {
+    if (field) {
+      field.focus();
+      field.setSelectionRange(0, field.value.length);
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      }
+    }
+  }
+  stepsMessage = copied
+    ? "Copied. In Shortcuts, paste it into the Text action, then add Formatted Date, a colon and Rounded Number after it."
+    : "Couldn't copy automatically. Tap the box, choose Select All, then Copy.";
+  render();
 }
 
 function renderBackup(): string {
   return `
     ${renderSync()}
+    ${renderStepsCard()}
     <section class="card">
       <h3>Backup File</h3>
       <p class="muted">Saves a JSON file of ${profileById(profileId).name}'s history to this phone, or loads one back. This is separate from the Sheet and does not upload anything. Do not commit that file to the public GitHub repo unless you want the numbers public.</p>
@@ -1570,6 +1638,7 @@ function renderBackup(): string {
       <button data-action="import">Import JSON</button>
       <input class="hidden" id="import-file" type="file" accept="application/json" />
     </section>
+    <p class="muted app-version">App version ${__APP_BUILD__}</p>
   `;
 }
 
@@ -1598,6 +1667,7 @@ async function afterConnect(result: RestoreResult | null, lead: string): Promise
     ? `${lead} ${restoredLabel(result)} Your history on this phone is being sent to the Sheet.`
     : `${lead} Your history on this phone is being sent to the Sheet.`;
   void refreshSteps(true);
+  void loadShortcutUrl();
 }
 
 async function restoreNow(): Promise<void> {
@@ -1696,6 +1766,13 @@ function render(): void {
 }
 
 function bind(): void {
+  // Tapping the Shortcut link box selects all of it, ready to copy.
+  root.addEventListener("focusin", (event) => {
+    const field = event.target;
+    if (field instanceof HTMLTextAreaElement && field.dataset.selectAll != null) {
+      window.setTimeout(() => field.setSelectionRange(0, field.value.length), 0);
+    }
+  });
   root.addEventListener("click", async (event) => {
     const target = (event.target as HTMLElement).closest("button");
     if (!(target instanceof HTMLElement)) return;
@@ -1710,6 +1787,7 @@ function bind(): void {
     if (nextView) {
       view = nextView === "today" && activeWorkout ? "workout" : nextView;
       render();
+      if (view === "backup") void loadShortcutUrl();
       return;
     }
 
@@ -1743,30 +1821,36 @@ function bind(): void {
     }
 
     if (target.dataset.action === "steps-shortcut") {
-      syncMessage = "Getting the Shortcut link…";
-      render();
-      try {
-        shortcutUrl = await stepsShortcutUrl(profileId);
-        try {
-          await navigator.clipboard.writeText(shortcutUrl);
-          syncMessage = "Shortcut link copied. Paste it into the Shortcut's URL step (see README).";
-        } catch {
-          syncMessage = "Copy the link below into the Shortcut's URL step.";
-        }
-      } catch (error) {
-        syncMessage = error instanceof Error ? error.message : "Could not get the Shortcut link.";
-      }
+      await loadShortcutUrl();
       render();
       return;
     }
 
+    if (target.dataset.action === "steps-copy") {
+      await copyShortcutUrl();
+      return;
+    }
+
+    if (target.dataset.action === "steps-share") {
+      try {
+        await navigator.share({ title: "Shortcut link", text: shortcutUrl });
+      } catch {
+        /* share sheet closed */
+      }
+      return;
+    }
+
     if (target.dataset.action === "steps-refresh") {
-      syncMessage = "Fetching steps…";
+      stepsMessage = "Fetching steps…";
       render();
       stepsPulledAt = 0;
       await refreshSteps(true);
       const latest = Object.keys(steps).sort().pop();
-      syncMessage = latest ? `Steps up to ${dayDate(latest)}: ${formatSteps(steps[latest])}.` : "No steps in the Sheet yet. Run the Shortcut once.";
+      stepsMessage = stepsError
+        ? stepsError
+        : latest
+          ? `Steps up to ${dayDate(latest)}: ${formatSteps(steps[latest])}.`
+          : "The Sheet has no steps for this profile yet. Run the Log Steps Shortcut once; its result should say \"saved\":1. If it says \"app\":\"workout-tracker-sync\", deploy a new version of the script.";
       render();
       return;
     }
@@ -2056,6 +2140,7 @@ async function onHashChange(): Promise<void> {
   view = "today";
   drafts = {};
   shortcutUrl = "";
+  stepsMessage = "";
   syncMessage = "";
   planOpen = false;
   rest = null;
@@ -2099,6 +2184,7 @@ export async function startApp(): Promise<void> {
   startSyncLoop();
   await connectFromSetupHash();
   void refreshSteps();
+  if (view === "backup") void loadShortcutUrl();
   window.addEventListener("hashchange", () => {
     void onHashChange();
   });
