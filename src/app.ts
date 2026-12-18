@@ -652,8 +652,12 @@ function renderStepsLine(dateKey: string): string {
   const text =
     count == null
       ? Object.keys(steps).length
-        ? "No step reading yet"
-        : "Steps: connect the iPhone Shortcut in Data"
+        ? "No step reading yet today"
+        : stepsError
+          ? `Steps: ${stepsError}`
+          : syncConfig
+            ? "No steps received yet. Run the Log Steps Shortcut, then Data → Fetch Steps Now"
+            : "Steps: connect the Sheet and the iPhone Shortcut in Data"
       : count >= goal
         ? `${formatSteps(count)} steps · Goal hit`
         : `${formatSteps(count)} / ${formatSteps(goal)} steps · ${formatSteps(goal - count)} to go`;
@@ -801,6 +805,9 @@ function weekSummary(dateKey: string): string {
   return parts.length ? `<div class="week-summary">${parts.join(" · ")}</div>` : "";
 }
 
+// Why the last step pull failed, shown on Train and Data so a stale script is easy to spot.
+let stepsError = "";
+
 async function refreshSteps(force = false): Promise<void> {
   if (!syncConfig) return;
   if (!force && Date.now() - stepsPulledAt < 5 * 60_000) return;
@@ -809,10 +816,12 @@ async function refreshSteps(force = false): Promise<void> {
     const pulled = await pullSteps(profileId, addDays(todayDate(), -120));
     if (!pulled) return;
     steps = pulled;
-    if (view === "today" || view === "calendar") render();
-  } catch {
-    // Quietly keep the cached numbers; the Data screen shows sync problems.
+    stepsError = "";
+  } catch (error) {
+    // Keep the cached numbers, but say why nothing new arrived.
+    stepsError = error instanceof Error ? error.message : "Could not fetch steps from the Sheet.";
   }
+  if (view === "today" || view === "calendar") render();
 }
 
 function renderToday(): string {
@@ -1837,7 +1846,11 @@ function bind(): void {
       stepsPulledAt = 0;
       await refreshSteps(true);
       const latest = Object.keys(steps).sort().pop();
-      stepsMessage = latest ? `Steps up to ${dayDate(latest)}: ${formatSteps(steps[latest])}.` : "No steps in the Sheet yet. Run the Shortcut once.";
+      stepsMessage = stepsError
+        ? stepsError
+        : latest
+          ? `Steps up to ${dayDate(latest)}: ${formatSteps(steps[latest])}.`
+          : "The Sheet has no steps for this profile yet. Run the Log Steps Shortcut once; its result should say \"saved\":1. If it says \"app\":\"workout-tracker-sync\", deploy a new version of the script.";
       render();
       return;
     }
