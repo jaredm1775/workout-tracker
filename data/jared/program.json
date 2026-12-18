@@ -2,9 +2,67 @@
   "name": "Size PPL × Strength Upper/Lower (5-day)",
   "unit": "lb",
   "exerciseNotes": true,
+  "schedule": {
+    "start": "2026-12-29",
+    "leadIn": [{ "phase": "deload" }],
+    "weeks": [
+      { "phase": "block", "block": "A" },
+      { "phase": "block", "block": "A" },
+      { "phase": "block", "block": "A" },
+      { "phase": "block", "block": "A" },
+      { "phase": "block", "block": "A" },
+      { "phase": "deload" },
+      { "phase": "block", "block": "B" },
+      { "phase": "block", "block": "B" },
+      { "phase": "block", "block": "B" },
+      { "phase": "block", "block": "B" },
+      { "phase": "block", "block": "B" },
+      { "phase": "deload" }
+    ],
+    "repeat": true,
+    "stepGoal": 10000,
+    "stepFloor": 7000,
+    "rest": {
+      "weekdays": [5, 1],
+      "routine": [
+        "Couch stretch (hip flexors) · 2 × 45 s per side",
+        "90/90 or pigeon (glutes) · 2 × 45 s per side",
+        "Standing hamstring stretch · 2 × 30 s per side",
+        "Calf / ankle wall stretch · 2 × 30 s per side",
+        "Doorway pec stretch · 2 × 30 s per side",
+        "Lat stretch on a bench or rack · 2 × 30 s per side",
+        "Thoracic open-book · 2 × 8 per side",
+        "Dead hang · 2 × 30 s",
+        "Easy walk toward 10k steps"
+      ]
+    },
+    "blocks": {
+      "A": {},
+      "B": {
+        "incline-smith-press": "incline-db-press",
+        "flat-machine-press": "flat-db-press",
+        "machine-chest-fly": "cable-fly",
+        "cable-lateral": "machine-lateral",
+        "overhead-triceps-a": "skullcrusher",
+        "single-arm-cable-triceps": "triceps-pushdown-a",
+        "lat-pulldown-a": "pulldown-b",
+        "chest-supported-row-a": "single-arm-cable-row",
+        "rear-delt-fly": "cable-rear-delt-fly",
+        "seated-db-curl": "incline-curl",
+        "cable-hammer-curl": "hammer-curl",
+        "hack-squat": "pendulum-squat",
+        "seated-db-shoulder-press": "overhead-press",
+        "preacher-curl": "ez-curl",
+        "dips": "jm-press",
+        "seated-leg-curl": "lying-leg-curl-b"
+      }
+    }
+  },
   "days": [
     {
       "id": "push-a",
+      "weekday": 2,
+      "short": "P",
       "name": "Push",
       "focus": "Size · Chest, shoulders, triceps",
       "notes": "Size day. Warm up, then every working set to technical failure. Set 2 is a back-off.",
@@ -114,6 +172,8 @@
     },
     {
       "id": "pull-a",
+      "weekday": 3,
+      "short": "Pl",
       "name": "Pull",
       "focus": "Size · Back & biceps",
       "notes": "Size day. Warm up, then every working set to technical failure. Set 2 is a back-off.",
@@ -187,11 +247,29 @@
           "alternatives": [
             { "id": "hammer-curl", "name": "Dumbbell hammer curl" }
           ]
+        },
+        {
+          "id": "zone2-cardio",
+          "name": "Zone 2 bike",
+          "sets": 1,
+          "repMin": 20,
+          "repMax": 30,
+          "restSeconds": 0,
+          "incrementLb": 0,
+          "cardio": true,
+          "notes": "After lifting. Easy pace: you can still talk in full sentences (about 60–70% of max heart rate). Log minutes.",
+          "alternatives": [
+            { "id": "zone2-incline-walk", "name": "Zone 2 incline walk" },
+            { "id": "zone2-rower", "name": "Zone 2 rower" },
+            { "id": "zone2-elliptical", "name": "Zone 2 elliptical" }
+          ]
         }
       ]
     },
     {
       "id": "legs-a",
+      "weekday": 4,
+      "short": "L",
       "name": "Legs",
       "focus": "Size · Quads",
       "notes": "Size day. Warm up, then every working set to technical failure. Set 2 is a back-off.",
@@ -256,6 +334,8 @@
     },
     {
       "id": "upper",
+      "weekday": 6,
+      "short": "U",
       "name": "Upper",
       "focus": "Strength · Bench, pull-up, row",
       "notes": "Strength day. Ramp up, then 3 straight sets at the same weight, stopping 1–2 reps short of failure (RPE 8–9). Add weight once every set hits the top of the range.",
@@ -358,11 +438,29 @@
             { "id": "ez-reverse-curl", "name": "EZ-bar reverse curl" },
             { "id": "db-reverse-curl", "name": "Dumbbell reverse curl" }
           ]
+        },
+        {
+          "id": "zone2-cardio",
+          "name": "Zone 2 bike",
+          "sets": 1,
+          "repMin": 20,
+          "repMax": 30,
+          "restSeconds": 0,
+          "incrementLb": 0,
+          "cardio": true,
+          "notes": "After lifting. Easy pace: you can still talk in full sentences (about 60–70% of max heart rate). Log minutes.",
+          "alternatives": [
+            { "id": "zone2-incline-walk", "name": "Zone 2 incline walk" },
+            { "id": "zone2-rower", "name": "Zone 2 rower" },
+            { "id": "zone2-elliptical", "name": "Zone 2 elliptical" }
+          ]
         }
       ]
     },
     {
       "id": "lower",
+      "weekday": 0,
+      "short": "Lo",
       "name": "Lower",
       "focus": "Strength · Squat & hinge",
       "notes": "Strength day. Ramp up, then 3 straight sets at the same weight, stopping 1–2 reps short of failure (RPE 8–9). Add weight once every set hits the top of the range.",

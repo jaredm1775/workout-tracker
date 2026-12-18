@@ -15,10 +15,12 @@
 
 var SHEETS = {
   Workouts: ["workoutId", "profile", "date", "day", "focus", "startedAt", "finishedAt",
-             "durationMin", "sets", "volumeLb", "updatedAt", "dayId", "notes", "swaps"],
+             "durationMin", "sets", "volumeLb", "updatedAt", "dayId", "notes", "swaps", "deload"],
   Sets: ["workoutId", "profile", "date", "day", "exercise", "exerciseId", "set",
          "weight", "reps", "e1rm", "restSec", "completedAt"],
   Milestones: ["profile", "milestoneId", "lift", "target", "done", "updatedAt"],
+  // Daily step totals sent by the iPhone Shortcut (from Apple Health). One row per profile and day.
+  Steps: ["profile", "date", "steps", "updatedAt"],
 };
 
 function setup() {
@@ -42,6 +44,83 @@ function setup() {
     props.setProperty("WATCH_TOKEN", watchToken);
   }
   Logger.log("Watch password: " + watchToken);
+  Logger.log("Steps password: " + stepsToken_());
+}
+
+// A separate write-only password for the iPhone Shortcut. It can only add step counts.
+function stepsToken_() {
+  var props = PropertiesService.getScriptProperties();
+  var token = props.getProperty("STEPS_TOKEN");
+  if (!token) {
+    token = Utilities.getUuid().replace(/-/g, "");
+    props.setProperty("STEPS_TOKEN", token);
+  }
+  return token;
+}
+
+function checkStepsToken_(token) {
+  var expected = PropertiesService.getScriptProperties().getProperty("STEPS_TOKEN");
+  return Boolean(expected) && token === expected;
+}
+
+// "2026-12-18:6240;2026-12-17:10512" (what the Shortcut sends) or [{date, steps}] -> [{date, steps}].
+// Days are split on ";" because Shortcuts may write numbers with a thousands separator ("6,240").
+function parseStepDays_(days) {
+  var list = Array.isArray(days) ? days : String(days || "").split(";").map(function (pair) {
+    var parts = pair.trim().split(":");
+    return { date: parts[0], steps: parts[1] };
+  });
+  return list.filter(function (day) {
+    var steps = stepCount_(day && day.steps);
+    if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(String(day.date).trim()) || !isFinite(steps) || steps < 0 || steps > 200000) {
+      return false;
+    }
+    day.date = String(day.date).trim();
+    day.steps = Math.round(steps);
+    return true;
+  });
+}
+
+// "6240", "6,240", "6.240", "6 240" and "6240.0" all mean 6240 steps.
+function stepCount_(value) {
+  var text = String(value === undefined || value === null ? "" : value).replace(/[\s\u00a0\u202f']/g, "");
+  if (!text) return NaN;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(text)) text = text.replace(/[.,]/g, "");
+  else text = text.replace(",", ".");
+  return /^\d+(\.\d+)?$/.test(text) ? Number(text) : NaN;
+}
+
+// Replaces the given days' totals for a profile. Health reports the running total for a day,
+// so the latest reading for a date is always the right one.
+function saveSteps_(profile, days) {
+  var list = parseStepDays_(days);
+  if (!list.length) return { ok: false, error: "No valid days. Send days=yyyy-MM-dd:steps;yyyy-MM-dd:steps" };
+  var touched = {};
+  var now = new Date().toISOString();
+  var rows = list.map(function (day) {
+    touched[day.date] = true;
+    return { profile: profile, date: day.date, steps: day.steps, updatedAt: now };
+  });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var ss = SpreadsheetApp.getActive();
+    replaceRows_(sheetFor_(ss, "Steps"), "Steps", function (row) {
+      return row.profile === profile && touched[String(row.date)];
+    }, rows, "date");
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, saved: rows.length, today: rows[0].steps };
+}
+
+function stepsSince_(profile, since) {
+  var ss = SpreadsheetApp.getActive();
+  return readRows_(sheetFor_(ss, "Steps"), "Steps").filter(function (row) {
+    return row.profile === profile && (!since || String(row.date) >= since);
+  }).map(function (row) {
+    return { date: String(row.date), steps: Number(row.steps) || 0 };
+  });
 }
 
 // The Garmin face uses GET, because the watch does not follow Google's redirect after a POST.
@@ -53,6 +132,11 @@ function doGet(e) {
       return json_({ ok: false, error: "Wrong watch password" });
     }
     return json_(watchSummary_(String(params.today), String(params.profile || "jared")));
+  }
+  // The iPhone Shortcut uses GET too: a plain URL is the simplest thing to build in Shortcuts.
+  if (params.action === "steps") {
+    if (!checkStepsToken_(params.token)) return json_({ ok: false, error: "Wrong steps password" });
+    return json_(saveSteps_(String(params.profile || "jared"), params.days));
   }
   return json_({ ok: true, app: "workout-tracker-sync" });
 }
@@ -71,12 +155,22 @@ function doPost(e) {
     }
     return json_(watchSummary_(String(body.today), String(body.profile || "jared")));
   }
+  if (body.action === "steps") {
+    if (!checkStepsToken_(body.token)) return json_({ ok: false, error: "Wrong steps password" });
+    return json_(saveSteps_(String(body.profile || "jared"), body.days));
+  }
   var token = PropertiesService.getScriptProperties().getProperty("SYNC_TOKEN");
   if (!token || body.token !== token) {
     return json_({ ok: false, error: "Wrong sync password" });
   }
   if (body.action === "restore") {
     return json_(restore_());
+  }
+  if (body.action === "stepsSince") {
+    return json_({ ok: true, steps: stepsSince_(String(body.profile || "jared"), String(body.since || "")) });
+  }
+  if (body.action === "stepsToken") {
+    return json_({ ok: true, stepsToken: stepsToken_() });
   }
   var ops = Array.isArray(body.ops) ? body.ops : [];
   if (!ops.length) return json_({ ok: true, applied: 0 });
@@ -141,6 +235,7 @@ function restore_() {
       finishedAt: row.finishedAt ? String(row.finishedAt) : undefined,
       notes: row.notes ? String(row.notes) : undefined,
       swaps: row.swaps ? String(row.swaps) : undefined,
+      deload: row.deload ? String(row.deload) : undefined,
       sets: [],
     };
   });
@@ -324,6 +419,7 @@ function sheetFor_(ss, name) {
 function numericColumns_(name) {
   if (name === "Workouts") return ["durationMin", "sets", "volumeLb"];
   if (name === "Sets") return ["set", "weight", "reps", "e1rm", "restSec"];
+  if (name === "Steps") return ["steps"];
   return [];
 }
 

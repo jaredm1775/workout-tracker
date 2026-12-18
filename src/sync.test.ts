@@ -7,12 +7,14 @@ import {
   getSyncQueue,
   getWorkout,
   importBackup,
+  getSteps,
   listWorkouts,
   mergeRestored,
+  mergeSteps,
   saveMilestoneState,
   saveWorkout,
 } from "./db";
-import { opToWire, parseSetupHash, restoredToWorkouts, workoutToWire } from "./sync";
+import { opToWire, parseSetupHash, parseStepRows, restoredToWorkouts, workoutToWire } from "./sync";
 import type { Workout } from "./types";
 
 function sample(id: string, finished = true): Workout {
@@ -75,6 +77,18 @@ describe("workoutToWire", () => {
     expect(restored.notes).toEqual({ "bench-press": "seat 4" });
     expect(restored.swaps).toEqual({ "flat-machine-press": "bench-press" });
     expect("notes" in restoredToWorkouts([{ ...sample("w6"), notes: "" }])[0]).toBe(false);
+  });
+
+  it("round-trips the reload (deload) flag", () => {
+    const wire = workoutToWire({ ...sample("d1"), deload: true });
+    expect(wire.workout.deload).toBe("yes");
+    expect(workoutToWire(sample("d2")).workout.deload).toBe("");
+    const [restored, plain] = restoredToWorkouts([
+      { ...sample("d1"), deload: String(wire.workout.deload) },
+      { ...sample("d2"), deload: "" },
+    ]);
+    expect(restored.deload).toBe(true);
+    expect("deload" in plain).toBe(false);
   });
 
   it("leaves duration blank while the workout is in progress", () => {
@@ -173,5 +187,27 @@ describe("parseSetupHash", () => {
     expect(parseSetupHash(`#jared/sync=${encoded}`)).toEqual(config);
     expect(parseSetupHash("#jared")).toBeNull();
     expect(parseSetupHash("#jared/sync=!!!")).toBeNull();
+  });
+});
+
+describe("steps", () => {
+  it("parses Sheet rows and drops bad ones", () => {
+    expect(
+      parseStepRows([
+        { date: "2026-12-18", steps: 6240 },
+        { date: "2026-12-17", steps: "10512.4" },
+        { date: "12/16/2026", steps: 5000 },
+        { date: "2026-12-15", steps: -3 },
+        null,
+      ]),
+    ).toEqual({ "2026-12-18": 6240, "2026-12-17": 10512 });
+    expect(parseStepRows("nope")).toEqual({});
+  });
+
+  it("merges later readings over the phone cache", async () => {
+    await mergeSteps("jared", { "2026-12-17": 4000, "2026-12-18": 2000 });
+    await mergeSteps("jared", { "2026-12-18": 6240 });
+    expect(await getSteps("jared")).toEqual({ "2026-12-17": 4000, "2026-12-18": 6240 });
+    expect(await getSteps("wendy")).toEqual({});
   });
 });

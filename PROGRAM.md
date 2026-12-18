@@ -11,17 +11,21 @@ This is general training guidance, not medical advice. Skip or substitute anythi
 
 ## Weekly layout
 
-| Day | Session | Goal | Focus |
-|---|---|---|---|
-| 1 | Push | Size | Chest, shoulders, triceps |
-| 2 | Pull | Size | Back & biceps |
-| 3 | Legs | Size | Quads |
-| 4 | Rest | | |
-| 5 | Upper | Strength | Bench, pull-up, row |
-| 6 | Lower | Strength | Squat & hinge |
-| 7 | Rest | | |
+The plan week runs Tuesday to Monday. Cardio comes after lifting on the two upper-body size/strength days, so it never lands before a leg session.
 
-The app's "Next" chip is always the day after your most recently finished session, in the order Push → Pull → Legs → Upper → Lower (then back to Push). If you skip ahead and do Upper, Next becomes Lower. Take your rest days after Legs and after Lower.
+| Day | Session | Goal | Also |
+|---|---|---|---|
+| Tue | Push | Size | |
+| Wed | Pull | Size | Zone 2 cardio, 20–30 min after lifting |
+| Thu | Legs | Size | |
+| Fri | Rest | | 15-min stretch routine + walk |
+| Sat | Upper | Strength | Zone 2 cardio, 20–30 min after lifting |
+| Sun | Lower | Strength | |
+| Mon | Rest | | 15-min stretch routine + walk |
+
+Every day: aim for **10,000 steps** (7,000 is the floor on a busy day).
+
+The app's "Next" chip still follows the rotation Push → Pull → Legs → Upper → Lower, so a missed day just slides. The Train tab's Plan card shows what the calendar has planned for today.
 
 ## Size vs. strength at a glance
 
@@ -80,6 +84,7 @@ The app's "Next" chip is always the day after your most recently finished sessio
 | Reverse pec deck | 2 × 12–15 | 1:15 | Cable rear delt fly, face pull |
 | Seated dumbbell curl | 2 × 8–12 | 1:30 | Incline DB curl, EZ-bar curl |
 | Cable hammer curl | 1 × 10–15 | 1:15 | DB hammer curl |
+| Zone 2 cardio (bike) | 1 × 20–30 min | | Incline walk, rower, elliptical |
 
 ## Legs (Size) — Quads
 
@@ -102,6 +107,7 @@ The app's "Next" chip is always the day after your most recently finished sessio
 | EZ-bar preacher curl (superset) | 2 × 6–10 | 1:00 | EZ-bar curl |
 | Dips or close-grip bench (superset) | 2 × 6–10 | 1:00 | JM press |
 | Cable reverse curl | 2 × 10–15 | 1:15 | EZ-bar reverse curl, DB reverse curl |
+| Zone 2 cardio (bike) | 1 × 20–30 min | | Incline walk, rower, elliptical |
 
 For weighted pull-ups, log the added weight (0 for bodyweight).
 
@@ -123,34 +129,47 @@ Tap **Swap** on the exercise:
 - **Presses:** a machine press, or dumbbells you can drop.
 - **Squats:** Smith squat or belt squat on strength days; leg press or pendulum on size days.
 
-## Deload
+## 12-week plan
 
-After each 8-week block, or whenever your joints feel beat up, take a deload week: 1 set per exercise. Size lifts stop about 2 reps short of failure (2 RIR), and strength lifts use about 80% of their working weight. Then go back to the normal sets.
+Two 5-week training blocks, each followed by a reload (deload) week, with a reload week first to start fresh. The app knows the dates: the Plan card on Train and the Calendar tab show the current week, reload weeks are tinted, and the block's swaps are applied for you.
+
+| Week | Dates | Phase |
+|---|---|---|
+| 0 | Dec 22 – Dec 28, 2026 | **Reload** |
+| 1–5 | Dec 29 – Feb 1 | **Block A**: the program as written above |
+| 6 | Feb 2 – Feb 8 | **Reload** |
+| 7–11 | Feb 9 – Mar 15 | **Block B**: the swaps below |
+| 12 | Mar 16 – Mar 22 | **Reload** |
+
+Then it repeats from Block A on Mar 23, alternating A and B with a reload week after each.
+
+**Why this shape:** coaches deload every 4–8 weeks, about a week at a time, mainly by cutting volume and effort while keeping training frequency (Bell et al. 2023 Delphi consensus). Size days here go to failure, so 5 hard weeks then a reload sits at the short end on purpose. A full week *off* cost lower-body strength with no gain in size (Coleman et al. 2024), so reload weeks keep training, just lighter.
+
+## Reload weeks
+
+The app sets these up automatically when you start a session in a reload week (the workout shows a yellow **Reload week** banner):
+
+- **Half the sets, rounded up:** 3 → 2, 2 → 1, 1 → 1.
+- **Size lifts:** same weight as your last top set, but stop 2–3 reps short of failure.
+- **Strength main lifts** (bench, pull-up, T-bar row, shoulder press, squat, RDL): about 80% of the last working weight. The app pre-fills it.
+- **Cardio, stretching and steps stay the same.**
+- Reload sessions are skipped when the app picks your next weight, so week 1 of the next block carries on from your last full week.
+
+Joints beat up mid-block? Tap **Switch to reload sets** on any workout to run that one session as a reload, or **Use Normal Sets** to go back.
 
 ## Block rotation
 
-Train in 8-week blocks with a deload week between them. Each new block changes some accessories and keeps the main strength lifts. Change lifts only at the start of a block, never mid-block, since progress comes from repeating a lift week to week.
-
-| Weeks | Block |
-|---|---|
-| 1–8 | **Block 1:** the program as written above |
-| 9 | Deload |
-| 10–17 | **Block 2:** swaps below |
-| 18 | Deload |
-| 19–26 | **Block 3:** back to Block 1 lifts. Your history picks up where you left off. |
-
-Then keep alternating Block 1 and Block 2.
+Each block changes some accessories and machines and keeps the main strength lifts. Lifts change only at the start of a block, since progress comes from repeating a lift week to week.
 
 **Rules**
 - Bench, weighted pull-up, T-bar row, back squat and RDL never rotate.
-- If an accessory is still going up every week or two, keep it for another block. Rotate the ones that have stalled or bother a joint.
-- Each swapped-in lift starts with no history. The first session in a new block, pick a weight you can do for the middle of the rep range, and the app will progress it from there.
+- On the first session of each day in a new block, the app applies that block's swaps. After that, any swap you choose by hand sticks as usual. Block A returns each slot below to its original lift.
+- A swapped-in lift with no history: pick a weight you can do for the middle of the rep range, and the app will progress it from there.
+- If an accessory is still going up every week or two, you can keep it: swap back by hand on the first session of the block.
 
-**How to switch in the app:** on the first session of a block, tap **Swap** on each lift in the table and pick the new one. The swap sticks every session after that. At the next block, swap back to the original.
+### Block B swaps
 
-### Block 2 swaps
-
-| Day | Block 1 lift | Block 2 lift |
+| Day | Block A lift | Block B lift |
 |---|---|---|
 | Push | Incline Smith press | Incline dumbbell press |
 | Push | Flat machine press | Flat dumbbell press |
@@ -171,6 +190,35 @@ Then keep alternating Block 1 and Block 2.
 
 These stay the same every block: leg extension, lying leg curl on Legs, hip adductor, calves and hanging knee raise. Most of them don't have a good machine alternative.
 
+## Cardio (2× a week)
+
+- **When:** after lifting on Pull (Wed) and Upper (Sat). It's the last exercise in those sessions, so you log it in the app, in minutes.
+- **What:** 20–30 minutes of zone 2 on the bike, an incline walk, rower or elliptical (tap Swap). Zone 2 means you can still talk in full sentences, about 60–70% of max heart rate.
+- **Why this way:** easy aerobic work doesn't measurably reduce muscle or strength gains (Schumann et al. 2022 meta-analysis, 43 studies). Where interference shows up at all, it's mostly hard cardio in the same session, so lift first and keep cardio easy. Keep it off leg days.
+
+## Steps (10k a day)
+
+- Goal: 10,000 a day. Most of the health benefit of walking comes by about 7,000 steps a day, with smaller gains up to 10,000 (Ding et al. 2025, *Lancet Public Health*), so 7,000+ shows as a partial day.
+- Steps come from Apple Health through an iPhone Shortcut (setup in the README). At 7 PM it sends your count to the Sheet and, if you're under 10k, shows how many are left. A 30-minute walk is roughly 3,000–4,000 steps.
+- Calendar shows a bar under each day: green for 10k+, yellow for 7k+.
+
+## Rest-day mobility (Fri & Mon, ~15 min)
+
+Tick these off on the Train tab (or in Calendar) on rest days:
+
+1. Couch stretch (hip flexors): 2 × 45 s per side
+2. 90/90 or pigeon (glutes): 2 × 45 s per side
+3. Standing hamstring stretch: 2 × 30 s per side
+4. Calf / ankle wall stretch: 2 × 30 s per side
+5. Doorway pec stretch: 2 × 30 s per side
+6. Lat stretch on a bench or rack: 2 × 30 s per side
+7. Thoracic open-book: 2 × 8 per side
+8. Dead hang: 2 × 30 s
+9. Easy walk toward 10k steps
+
+Stretching on its own does little to prevent injury (2024 scoping review), though it does help range of motion. What keeps you healthy here is the warm-up ramps, stopping 1–2 reps short on heavy strength sets, safeties on barbell lifts, and the scheduled reload weeks. The stretch routine is for mobility and recovery; keep it gentle, with no pain.
+
+
 ## How to use the app
 
 1. Pick today's day, or the suggested "Next" day.
@@ -184,6 +232,11 @@ These stay the same every block: leg extension, lying leg curl on Legs, hip addu
 9. Export JSON from Backup if you want a copy. That file is private unless you put it in the public repo.
 
 ## What changed (Dec 2026)
+
+- Added a dated 12-week plan: Block A and Block B, 5 weeks each, with reload weeks (half sets, 2–3 reps in reserve, ~80% on strength lifts) on Dec 22, Feb 2 and Mar 16. The app applies reload sets and block swaps itself.
+- Fixed weekdays (Tue–Thu Push/Pull/Legs, Sat–Sun Upper/Lower, Fri and Mon rest).
+- Zone 2 cardio after Pull and Upper, a rest-day stretch checklist, and a 10k step goal with steps from Apple Health.
+- Calendar shows the plan: planned sessions, reload weeks, cardio, steps and stretches.
 
 - Size-day compounds (incline Smith press, flat machine press, lat pulldown, chest-supported row, hack squat) now use 8–10 reps instead of 8–12.
 - Added forearm work twice a week, at the end of Push (wrist curls) and Upper (reverse curls).

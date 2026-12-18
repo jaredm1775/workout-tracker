@@ -248,6 +248,50 @@ export async function saveMilestoneState(profileId: string, state: Record<string
   db.close();
 }
 
+// Daily step counts (yyyy-MM-dd -> steps), cached from the Sheet so the Calendar works offline.
+function stepsKey(profileId: string): string {
+  return `steps:${profileId}`;
+}
+
+// Rest-day stretch checklist ticks: yyyy-MM-dd -> indexes of routine items done. Phone only.
+function stretchKey(profileId: string): string {
+  return `stretch:${profileId}`;
+}
+
+async function getKv<T>(key: string, fallback: T): Promise<T> {
+  const db = await openDb();
+  const stored = await reqToPromise(db.transaction("kv").objectStore("kv").get(key));
+  db.close();
+  return (stored as T | undefined) ?? fallback;
+}
+
+async function putKv(key: string, value: unknown): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction("kv", "readwrite");
+  tx.objectStore("kv").put(value, key);
+  await waitTx(tx);
+  db.close();
+}
+
+export function getSteps(profileId: string): Promise<Record<string, number>> {
+  return getKv(stepsKey(profileId), {} as Record<string, number>);
+}
+
+// Merges new day totals over the cache. A later reading for the same day replaces the earlier one.
+export async function mergeSteps(profileId: string, days: Record<string, number>): Promise<Record<string, number>> {
+  const merged = { ...(await getSteps(profileId)), ...days };
+  await putKv(stepsKey(profileId), merged);
+  return merged;
+}
+
+export function getStretchState(profileId: string): Promise<Record<string, number[]>> {
+  return getKv(stretchKey(profileId), {} as Record<string, number[]>);
+}
+
+export function saveStretchState(profileId: string, state: Record<string, number[]>): Promise<void> {
+  return putKv(stretchKey(profileId), state);
+}
+
 export async function getSyncConfig(): Promise<SyncConfig | null> {
   const db = await openDb();
   const stored = await reqToPromise(db.transaction("kv").objectStore("kv").get(SYNC_CONFIG_KEY));

@@ -23,6 +23,7 @@ The Sheet holds:
 - `Workouts`: one row per session (day, start, finish, duration, set count, volume)
 - `Sets`: one row per set (exercise, weight, reps, estimated 1RM, rest)
 - `Milestones`: goal checklist state per profile
+- `Steps`: daily step totals from Apple Health (one row per day)
 
 The phone stays the source of truth. Editing rows in the Sheet does not change the app, and the next sync of that workout overwrites its rows.
 
@@ -31,6 +32,37 @@ The phone stays the source of truth. Editing rows in the Sheet does not change t
 Connecting a phone (by form or setup link) pulls back any workouts in the Sheet that the phone is missing. **Data → Restore from Sheet** does the same at any time. Restore only adds: it never changes or removes what is already on the phone, and it skips workouts you deleted on the phone that have not synced yet.
 
 The **Export JSON** button is separate. It saves a file to the phone and does not upload anything; the Sheet is updated automatically as you log.
+
+## Steps from Apple Health
+
+A web app can't read Apple Health, so an iPhone Shortcut does it: it reads today's steps from Health, sends them to your Apps Script, and reminds you if you're under 10,000. The app shows the numbers on Train and Calendar.
+
+**1. Update the script (once).** Paste the latest [`apps-script/Code.gs`](apps-script/Code.gs) into the Sheet's Apps Script, save, then **Deploy → Manage deployments → Edit → New version**. This adds the `Steps` tab and the `Deload` column.
+
+**2. Get your Shortcut link.** In the app: **Data → Copy Shortcut Link**. The link holds a separate *steps password*. It can only add step counts and can't read your workouts. It ends in `&days=`.
+
+**3. Build the Shortcut** (Shortcuts app → **+**, name it `Log Steps`):
+
+1. **Find Health Samples**: *Type* is *Steps*, *Start Date* is *Today*.
+2. **Calculate Statistics**: *Sum* of the Health Samples. Then **Round Number** to *Ones Place*.
+3. **Date** (Current Date) → **Format Date**: *Custom*, format `yyyy-MM-dd`.
+4. **Text**: paste the copied link, then add `Formatted Date`, a colon `:`, and `Rounded Number`. It looks like `…&days=2026-12-18:6240`.
+5. **Get Contents of URL**: the Text (method GET).
+6. **If** `Rounded Number` *is less than* `10000`:
+   - **Calculate**: `10000 − Rounded Number`
+   - **Show Notification**: `Rounded Number steps, Calculation Result to go. A 30-min walk is about 3,500.`
+   - **End If**
+
+Run it once by hand. It should come back with `"ok":true`, and **Data → Fetch Steps Now** in the app should show today's count.
+
+Check the number against the Health app's Steps for today. If you wear the Garmin and Garmin Connect writes to Apple Health, adding up raw samples can double-count the phone and the watch. If the Shortcut's number is higher than Health's, add a filter to step 1: *Source* is your iPhone (or *Connect* for the Garmin), whichever matches Health.
+
+**4. Automate it.** Shortcuts → **Automation → + → Time of Day**:
+
+- **7:00 PM**, Daily, **Run Immediately** (turn off *Notify When Run*) → Run Shortcut `Log Steps`. This is your evening step reminder.
+- **11:55 PM**, Daily, Run Immediately → a copy of `Log Steps` with the **If** block removed (`Log Steps (quiet)`). It records the day's final count without a late alert.
+
+If the phone was off at 11:55 PM, that day keeps its 7 PM count. Run the Shortcut by hand before midnight to update it.
 
 ## Connect GitHub and publish
 
