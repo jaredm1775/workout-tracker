@@ -79,7 +79,7 @@ The app's "Next" chip still follows the rotation Push → Pull → Legs → Uppe
 
 | Exercise | Sets × reps | Rest | Swaps |
 |---|---|---:|---|
-| Wide-grip lat pulldown | 3 × 8–10 | 2:00 | Neutral-grip pulldown, machine pulldown |
+| Wide-grip lat pulldown | 3 × 8–10 | 2:00 | Neutral-grip pulldown, underhand pulldown, machine pulldown |
 | Wide-grip row (elbows out) | 3 × 8–10 | 2:00 | Chest-supported row with wide handles, chest-supported DB row (elbows out) |
 | Reverse pec deck | 2 × 12–15 | 1:15 | Cable rear delt fly, face pull |
 | Seated dumbbell curl | 2 × 8–12 | 1:30 | Incline DB curl, EZ-bar curl |
