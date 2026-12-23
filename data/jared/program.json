@@ -46,7 +46,6 @@
         "overhead-triceps-a": "skullcrusher",
         "single-arm-cable-triceps": "triceps-pushdown-a",
         "lat-pulldown-a": "pulldown-b",
-        "chest-supported-row-a": "single-arm-cable-row",
         "rear-delt-fly": "cable-rear-delt-fly",
         "seated-db-curl": "incline-curl",
         "cable-hammer-curl": "hammer-curl",
@@ -176,35 +175,36 @@
       "short": "Pl",
       "name": "Pull",
       "focus": "Size · Back & biceps",
-      "notes": "Size day. Warm up, then every working set to technical failure. Set 2 is a back-off.",
+      "notes": "Size day. Warm up, then every working set to technical failure. Sets after the first are back-offs.",
       "exercises": [
         {
           "id": "lat-pulldown-a",
           "name": "Wide-grip lat pulldown",
-          "sets": 2,
+          "sets": 3,
           "repMin": 8,
           "repMax": 10,
           "restSeconds": 120,
           "incrementLb": 5,
           "progression": "topSet",
+          "notes": "Drive elbows down toward your ribs, bar to upper chest. Full stretch at the top; don't lean back into a row.",
           "alternatives": [
             { "id": "pulldown-b", "name": "Neutral-grip pulldown" },
             { "id": "machine-pulldown", "name": "Machine pulldown" }
           ]
         },
         {
-          "id": "chest-supported-row-a",
-          "name": "Chest-supported row",
-          "sets": 2,
+          "id": "wide-grip-row",
+          "name": "Wide-grip row",
+          "sets": 3,
           "repMin": 8,
           "repMax": 10,
           "restSeconds": 120,
           "incrementLb": 5,
           "progression": "topSet",
+          "notes": "Upper/mid back. Elbows 45–70° out, pull to your lower chest. Let the shoulder blades spread, then squeeze.",
           "alternatives": [
-            { "id": "single-arm-cable-row", "name": "Single-arm cable row", "laterality": "per_side" },
-            { "id": "single-arm-row", "name": "Single-arm dumbbell row", "laterality": "per_side" },
-            { "id": "seal-row", "name": "Seal row" }
+            { "id": "wide-chest-supported-row", "name": "Chest-supported row (wide handles)" },
+            { "id": "elbows-out-db-row", "name": "Chest-supported dumbbell row (elbows out)" }
           ]
         },
         {
@@ -369,15 +369,16 @@
           ]
         },
         {
-          "id": "t-bar-row",
-          "name": "T-bar row",
+          "id": "neutral-machine-row",
+          "name": "Neutral chest-supported machine row",
           "sets": 3,
-          "repMin": 4,
-          "repMax": 6,
+          "repMin": 5,
+          "repMax": 8,
           "restSeconds": 180,
           "incrementLb": 5,
+          "notes": "Lats and mid back. Elbows close to your sides, pull to your lower ribs. Chest stays on the pad. Stop 1–2 reps short.",
           "alternatives": [
-            { "id": "barbell-row-b", "name": "Barbell row" }
+            { "id": "narrow-cable-row", "name": "Narrow-grip cable row" }
           ]
         },
         {
@@ -539,6 +540,12 @@
       { "id": "legs-b", "name": "Legs B", "focus": "Hinge / unilateral" }
     ],
     "exercises": [
+      { "id": "chest-supported-row-a", "name": "Chest-supported row" },
+      { "id": "single-arm-cable-row", "name": "Single-arm cable row" },
+      { "id": "single-arm-row", "name": "Single-arm dumbbell row" },
+      { "id": "seal-row", "name": "Seal row" },
+      { "id": "t-bar-row", "name": "T-bar row" },
+      { "id": "barbell-row-b", "name": "Barbell row" },
       { "id": "seated-cable-row", "name": "Seated cable row" },
       { "id": "rdl-a", "name": "Romanian deadlift" },
       { "id": "lateral-raise-b", "name": "Dumbbell or cable lateral raise" },
