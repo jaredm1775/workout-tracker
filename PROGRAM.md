@@ -90,7 +90,7 @@ The app's "Next" chip still follows the rotation Push → Pull → Legs → Uppe
 
 | Section | Lifts | Sets a week |
 |---|---|---:|
-| Lats (width) | Wide-grip pulldown (Pull), weighted pull-up (Upper) | 6 |
+| Lats (width) | Wide-grip pulldown, underhand in Block B (Pull), weighted pull-up (Upper) | 6 |
 | Upper/mid back (thickness) | Wide-grip row (Pull), neutral machine row (Upper, also lats) | 6, plus 2 for rear delts |
 | Lower back | Romanian deadlift (Lower), with help from squats | 3 |
 
@@ -189,7 +189,7 @@ Each block changes some accessories and machines and keeps the main strength lif
 | Push | Cable lateral raise | Machine lateral raise |
 | Push | Overhead cable triceps extension | Skullcrusher |
 | Push | Single-arm cable triceps extension | Triceps pushdown |
-| Pull | Wide-grip lat pulldown | Neutral-grip pulldown |
+| Pull | Wide-grip lat pulldown | Underhand lat pulldown |
 | Pull | Reverse pec deck | Cable rear delt fly |
 | Pull | Seated dumbbell curl | Incline dumbbell curl |
 | Pull | Cable hammer curl | Dumbbell hammer curl |
@@ -245,6 +245,7 @@ Stretching on its own does little to prevent injury (2024 scoping review), thoug
 ## What changed (Dec 2026)
 
 - Back work goes from 10 to 12 hard sets a week: lat pulldown and the Pull row are now 3 sets each.
+- The Pull pulldown switches by itself: wide grip in Block A, underhand in Block B.
 - Pull's chest-supported row is now a wide-grip row in both blocks. Upper's T-bar row is now a neutral chest-supported machine row at 3 × 5–8. Both start with no history, so pick a weight for the middle of the rep range the first time.
 - Added a dated 12-week plan: Block A and Block B, 5 weeks each, with deload weeks (same sets at 50–60% weight) on Dec 22, Feb 2 and Mar 16. The app applies deload sets and block swaps itself.
 - Fixed weekdays (Tue–Thu Push/Pull/Legs, Sat–Sun Upper/Lower, Fri and Mon rest).

@@ -166,6 +166,24 @@ describe("sessionSwaps", () => {
     });
   });
 
+  it("switches the Pull pulldown to underhand in Block B and back to wide grip in Block A", () => {
+    const pull = findDay("jared", "pull-a")!;
+    const underhand = { "lat-pulldown-a": "underhand-pulldown" };
+    expect(sessionSwaps(program, pull, "2026-12-30", undefined, [])).toBeUndefined();
+    expect(sessionSwaps(program, pull, "2027-02-10", undefined, [])).toMatchObject(underhand);
+    expect(sessionSwaps(program, pull, "2027-03-24", underhand, [])).toBeUndefined();
+  });
+
+  it("only plans block swaps that exist on the exercise", () => {
+    const slots = program.days.flatMap((day) => day.exercises);
+    for (const map of Object.values(schedule.blocks ?? {})) {
+      for (const [slotId, choice] of Object.entries(map)) {
+        const slot = slots.find((item) => item.id === slotId);
+        expect(slot?.alternatives?.map((item) => item.id), slotId).toContain(choice);
+      }
+    }
+  });
+
   it("leaves swaps alone during deload weeks", () => {
     const carried = { "incline-smith-press": "incline-db-press" };
     expect(sessionSwaps(program, push, "2027-02-03", carried, [])).toEqual(carried);
