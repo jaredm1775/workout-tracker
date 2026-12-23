@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findDay, programFor } from "./programs";
-import { nextTargetWeight } from "./progression";
+import { carriedSwaps, nextTargetWeight } from "./progression";
 import {
   daysBetween,
   deloadTarget,
@@ -164,6 +164,34 @@ describe("sessionSwaps", () => {
     expect(sessionSwaps(program, push, "2027-03-23", carried, [done("2027-03-16", "incline-db-press")])).toEqual({
       "wrist-curl": "cable-wrist-curl",
     });
+  });
+
+  it("switches the Pull pulldown to underhand in Block B and back to wide grip in Block A", () => {
+    const pull = findDay("jared", "pull-a")!;
+    const underhand = { "lat-pulldown-a": "underhand-pulldown" };
+    expect(sessionSwaps(program, pull, "2026-12-30", undefined, [])).toBeUndefined();
+    expect(sessionSwaps(program, pull, "2027-02-10", undefined, [])).toMatchObject(underhand);
+    expect(sessionSwaps(program, pull, "2027-03-24", underhand, [])).toBeUndefined();
+  });
+
+  it("keeps old heavy squats from carrying into Lower", () => {
+    const lower = findDay("jared", "lower")!;
+    const old = { ...done("2026-12-20", "back-squat"), dayId: "lower" };
+    expect(carriedSwaps(lower, [old])).toBeUndefined();
+    const light = lower.exercises.find((item) => item.id === "light-back-squat")!;
+    expect(nextTargetWeight(light, [old])).toBeNull();
+    const practiced = { ...old, sets: [0, 1].map((setIndex) => ({ ...old.sets[0], exerciseId: light.id, setIndex, weight: 65, reps: 5 })) };
+    expect(nextTargetWeight(light, [practiced])).toBe(65);
+  });
+
+  it("only plans block swaps that exist on the exercise", () => {
+    const slots = program.days.flatMap((day) => day.exercises);
+    for (const map of Object.values(schedule.blocks ?? {})) {
+      for (const [slotId, choice] of Object.entries(map)) {
+        const slot = slots.find((item) => item.id === slotId);
+        expect(slot?.alternatives?.map((item) => item.id), slotId).toContain(choice);
+      }
+    }
   });
 
   it("leaves swaps alone during deload weeks", () => {
