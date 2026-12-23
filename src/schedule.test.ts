@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findDay, programFor } from "./programs";
-import { nextTargetWeight } from "./progression";
+import { carriedSwaps, nextTargetWeight } from "./progression";
 import {
   daysBetween,
   deloadTarget,
@@ -172,6 +172,16 @@ describe("sessionSwaps", () => {
     expect(sessionSwaps(program, pull, "2026-12-30", undefined, [])).toBeUndefined();
     expect(sessionSwaps(program, pull, "2027-02-10", undefined, [])).toMatchObject(underhand);
     expect(sessionSwaps(program, pull, "2027-03-24", underhand, [])).toBeUndefined();
+  });
+
+  it("keeps old heavy squats from carrying into Lower", () => {
+    const lower = findDay("jared", "lower")!;
+    const old = { ...done("2026-12-20", "back-squat"), dayId: "lower" };
+    expect(carriedSwaps(lower, [old])).toBeUndefined();
+    const light = lower.exercises.find((item) => item.id === "light-back-squat")!;
+    expect(nextTargetWeight(light, [old])).toBeNull();
+    const practiced = { ...old, sets: [0, 1].map((setIndex) => ({ ...old.sets[0], exerciseId: light.id, setIndex, weight: 65, reps: 5 })) };
+    expect(nextTargetWeight(light, [practiced])).toBe(65);
   });
 
   it("only plans block swaps that exist on the exercise", () => {

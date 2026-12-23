@@ -272,7 +272,7 @@ var WATCH_DAYS = [
   { id: "pull-a", name: "Pull", focus: "Back width", lift: "Wide-grip lat pulldown" },
   { id: "legs-a", name: "Legs", focus: "Quads", lift: "Hack squat" },
   { id: "upper", name: "Upper", focus: "Bench & pull-up", lift: "Barbell bench press" },
-  { id: "lower", name: "Lower", focus: "Squat & hinge", lift: "Back squat" },
+  { id: "lower", name: "Lower", focus: "Squat & hinge", lift: "Light back squat (technique)" },
 ];
 
 // The small reply the Garmin face shows. `today` is the watch's local date (yyyy-MM-dd),

@@ -49,7 +49,7 @@
         "rear-delt-fly": "cable-rear-delt-fly",
         "seated-db-curl": "incline-curl",
         "cable-hammer-curl": "hammer-curl",
-        "hack-squat": "pendulum-squat",
+        "hack-squat": "leg-press",
         "seated-db-shoulder-press": "overhead-press",
         "preacher-curl": "ez-curl",
         "dips": "jm-press",
@@ -286,7 +286,6 @@
           "progression": "topSet",
           "alternatives": [
             { "id": "leg-press", "name": "Leg press" },
-            { "id": "pendulum-squat", "name": "Pendulum squat" },
             { "id": "belt-squat", "name": "Belt squat" }
           ]
         },
@@ -465,20 +464,30 @@
       "short": "Lo",
       "name": "Lower",
       "focus": "Strength · Squat & hinge",
-      "notes": "Strength day. Ramp up, then 3 straight sets at the same weight, stopping 1–2 reps short of failure (RPE 8–9). Add weight once every set hits the top of the range.",
+      "notes": "Strength day. Light back squat practice first, then ramp up and do 3 straight sets at the same weight, stopping 1–2 reps short of failure (RPE 8–9). Add weight once every set hits the top of the range.",
       "exercises": [
         {
-          "id": "back-squat",
-          "name": "Back squat",
+          "id": "light-back-squat",
+          "name": "Light back squat (technique)",
+          "sets": 2,
+          "repMin": 5,
+          "repMax": 5,
+          "restSeconds": 90,
+          "incrementLb": 0,
+          "notes": "Practice, not a workout: 4–5 reps left. Start with the empty bar, 50% of your old working weight at most. 3 s down, 1 s pause. Pins just below your lowest position. Skip it if it hurts."
+        },
+        {
+          "id": "pendulum-squat",
+          "name": "Pendulum squat",
           "sets": 3,
-          "repMin": 3,
-          "repMax": 6,
+          "repMin": 5,
+          "repMax": 8,
           "restSeconds": 210,
-          "incrementLb": 10,
-          "notes": "Safety pins set. Stop 1–2 reps short.",
+          "incrementLb": 5,
+          "notes": "Hips and lower back stay on the pad, whole foot down, 2–3 s lower, no bounce. Check the safety stops. Stop 1–2 reps short.",
           "alternatives": [
-            { "id": "smith-squat", "name": "Smith squat", "notes": "Set the safety stoppers." },
-            { "id": "belt-squat", "name": "Belt squat" }
+            { "id": "heavy-hack-squat", "name": "Hack squat (heavy)" },
+            { "id": "heavy-back-squat", "name": "Back squat (heavy)", "notes": "Only once your form is solid. Safety pins set. Stop 1–2 reps short." }
           ]
         },
         {
@@ -546,6 +555,8 @@
       { "id": "single-arm-row", "name": "Single-arm dumbbell row" },
       { "id": "seal-row", "name": "Seal row" },
       { "id": "t-bar-row", "name": "T-bar row" },
+      { "id": "back-squat", "name": "Back squat" },
+      { "id": "smith-squat", "name": "Smith squat" },
       { "id": "barbell-row-b", "name": "Barbell row" },
       { "id": "seated-cable-row", "name": "Seated cable row" },
       { "id": "rdl-a", "name": "Romanian deadlift" },
