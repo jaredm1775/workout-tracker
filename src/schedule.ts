@@ -126,6 +126,44 @@ export function plannedFor(program: Program, dateKey: string): Planned | null {
   return { kind: "lift", day, cardio: day.exercises.some((exercise) => exercise.cardio) };
 }
 
+export interface PlannedSession {
+  date: string;
+  day: Day;
+}
+
+function finishedOn(workouts: Workout[], dayId: string, from: string, to: string): boolean {
+  return workouts.some(
+    (workout) => workout.finishedAt && workout.dayId === dayId && workout.date >= from && workout.date <= to,
+  );
+}
+
+// Today's planned session, or the next one on the calendar when today is a rest day or already done.
+// Null when the program has no weekdays.
+export function nextPlanned(program: Program, today: string, workouts: Workout[]): PlannedSession | null {
+  for (let i = 0; i <= 7; i += 1) {
+    const date = addDays(today, i);
+    const planned = plannedFor(program, date);
+    if (planned?.kind !== "lift") continue;
+    if (i === 0 && finishedOn(workouts, planned.day.id, today, today)) continue;
+    return { date, day: planned.day };
+  }
+  return null;
+}
+
+// Sessions from earlier in this plan week that haven't been done on any day of the week so far.
+export function missedSessions(program: Program, today: string, workouts: Workout[]): PlannedSession[] {
+  const week = planWeek(program.schedule, today);
+  if (!week) return [];
+  const missed: PlannedSession[] = [];
+  for (let date = week.weekStart; date < today; date = addDays(date, 1)) {
+    const planned = plannedFor(program, date);
+    if (planned?.kind === "lift" && !finishedOn(workouts, planned.day.id, week.weekStart, today)) {
+      missed.push({ date, day: planned.day });
+    }
+  }
+  return missed;
+}
+
 // Deload weeks keep every set and drop the load to 50–60% (55% here), so volume stays the same
 // while the joints and nervous system get an easy week.
 export const DELOAD_LOAD = 0.55;

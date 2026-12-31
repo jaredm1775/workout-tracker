@@ -81,6 +81,10 @@ That creates the public `workout-tracker` repo, pushes `main`, and turns on GitH
 3. **Android:** Chrome menu → Install app / Add to Home Screen.
 4. After the first load, the app works offline in the gym.
 
+### Rest timer alert
+
+When rest is over the app plays a chime and flashes the screen. It only works while the app is open on screen; an iPhone can't alert from a locked phone or from another app. The iPhone's silent switch may mute the chime, but the flash still shows. The screen stays on during rest and can sleep again once you skip rest or end the workout.
+
 ## What stays private
 
 GitHub hosts the app and the programs (`data/*/program.json`, `PROGRAM.md`). Lift history lives in IndexedDB on the phone and in your private Google Sheet. The sync URL and password are stored only on the phones, never in the repo. **Data → Export JSON** still makes a backup file; do not commit it unless you want the numbers public.

@@ -1216,6 +1216,21 @@ h3 {
   border-top: 1px solid var(--line);
 }
 
+.missed-list {
+  gap: 8px;
+}
+
+.missed-list .label {
+  color: var(--warn);
+}
+
+.missed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .steps-line {
   display: flex;
   flex-direction: column;
@@ -1494,4 +1509,50 @@ h3 {
 .app-version {
   text-align: center;
   font-size: 0.8rem;
+}
+
+/* End-of-rest alert. Pulses three times (well under the 3-per-second flash limit), then goes away. */
+.rest-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: #06241c;
+  font-size: 1.2rem;
+  text-align: center;
+  animation: rest-flash 1.3s ease-in-out 3;
+}
+
+.rest-flash strong {
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+@keyframes rest-flash {
+  0%,
+  60% {
+    background: var(--accent);
+    color: #06241c;
+  }
+  80% {
+    background: var(--bg);
+    color: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-flash {
+    inset: 0 0 auto;
+    padding: calc(env(safe-area-inset-top) + 28px) 18px 28px;
+    animation: none;
+  }
+
+  .rest-flash strong {
+    font-size: 2rem;
+  }
 }

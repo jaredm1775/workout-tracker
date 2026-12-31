@@ -25,7 +25,7 @@ The plan week runs Tuesday to Monday. Cardio comes after lifting on the two uppe
 
 Every day: aim for **10,000 steps** (7,000 is the floor on a busy day).
 
-The app's "Next" chip still follows the rotation Push → Pull → Legs → Upper → Lower, so a missed day just slides. The Train tab's Plan card shows what the calendar has planned for today.
+The Train tab's Plan card and "Next" chip both follow this calendar. "Next" is today's session, or the next planned one on a rest day or once today's is done. A session you skip shows under **Missed This Week** with a Start button until you do it, and the list clears when the new plan week starts on Tuesday.
 
 ## Size vs. strength at a glance
 
@@ -239,7 +239,7 @@ Stretching on its own does little to prevent injury (2024 scoping review), thoug
 
 1. Pick today's day, or the suggested "Next" day.
 2. Enter the weight and reps, then tap **Done** on each set.
-3. The rest timer starts on its own. Use −15 / +15 or Skip. Your actual rest time is saved on the next set.
+3. The rest timer starts on its own. When it hits zero, the app plays a chime and flashes the screen. Use −15 / +15 or Skip. Your actual rest time is saved on the next set.
 4. **Swap** (on exercises that have alternatives) changes the lift, and it sticks: next session starts with whatever you logged last time. Swap back to the original to return to it. Each alternative keeps its own history and "Next" weight. Swapping locks once you've logged a set for that exercise.
 5. **+ Note** opens a small note on the exercise, for things like seat height or a one-off machine. Next session it shows up as "Last note". Notes appear in History and sync to the Sheet.
 6. **+ Set / − Set** under an exercise adds a set for today or removes one you haven't logged. It doesn't change the program.

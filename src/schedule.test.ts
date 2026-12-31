@@ -5,6 +5,8 @@ import {
   daysBetween,
   deloadTarget,
   deloadWeight,
+  missedSessions,
+  nextPlanned,
   planOverview,
   planWeek,
   plannedFor,
@@ -203,5 +205,55 @@ describe("sessionSwaps", () => {
 describe("stepLevel", () => {
   it("grades days against the 10k goal and 7k floor", () => {
     expect([undefined, 3000, 7000, 9999, 10000].map((s) => stepLevel(s, schedule))).toEqual(["none", "low", "partial", "partial", "goal"]);
+  });
+});
+
+function done(dayId: string, date: string, finished = true): Workout {
+  const at = `${date}T18:00:00.000Z`;
+  return { id: `${dayId}-${date}`, profileId: "jared", dayId, date, startedAt: at, sets: [], ...(finished ? { finishedAt: at } : {}) };
+}
+
+describe("nextPlanned", () => {
+  const next = (today: string, workouts: Workout[] = []) => {
+    const result = nextPlanned(program, today, workouts);
+    return result && [result.day.name, result.date];
+  };
+
+  it("is today's session whatever was trained last", () => {
+    expect(next("2026-12-31", [done("push-a", "2026-12-29")])).toEqual(["Legs", "2026-12-31"]);
+  });
+
+  it("looks ahead on rest days and once today's session is finished", () => {
+    expect(next("2027-01-01")).toEqual(["Upper", "2027-01-02"]);
+    const legs = plannedFor(program, "2026-12-31");
+    const legsId = legs?.kind === "lift" ? legs.day.id : "";
+    expect(next("2026-12-31", [done(legsId, "2026-12-31")])).toEqual(["Upper", "2027-01-02"]);
+    expect(next("2026-12-31", [done(legsId, "2026-12-31", false)])).toEqual(["Legs", "2026-12-31"]);
+  });
+
+  it("is null for a program without weekdays", () => {
+    expect(nextPlanned(programFor("wendy"), "2026-12-31", [])).toBeNull();
+  });
+});
+
+describe("missedSessions", () => {
+  const missed = (today: string, workouts: Workout[] = []) =>
+    missedSessions(program, today, workouts).map((item) => `${item.day.name} ${item.date}`);
+
+  it("lists earlier sessions this plan week, not today's", () => {
+    expect(missed("2026-12-31")).toEqual(["Push 2026-12-29", "Pull 2026-12-30"]);
+    expect(missed("2026-12-29")).toEqual([]);
+  });
+
+  it("clears a session made up later in the week, but not one from last week or unfinished", () => {
+    expect(missed("2026-12-31", [done("push-a", "2026-12-30")])).toEqual(["Pull 2026-12-30"]);
+    expect(missed("2026-12-30", [done("push-a", "2026-12-28")])).toEqual(["Push 2026-12-29"]);
+    expect(missed("2026-12-30", [done("push-a", "2026-12-30", false)])).toEqual(["Push 2026-12-29"]);
+  });
+
+  it("starts fresh on Tuesday and stays empty outside the plan", () => {
+    expect(missed("2027-01-05")).toEqual([]);
+    expect(missed("2026-12-18")).toEqual([]);
+    expect(missedSessions(programFor("wendy"), "2026-12-31", [])).toEqual([]);
   });
 });

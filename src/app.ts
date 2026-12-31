@@ -30,6 +30,7 @@ import {
   validateBackup,
   type RestoreResult,
 } from "./db";
+import { alertRestOver, hideRestFlash, unlockSound } from "./alert";
 import { profileById, PROFILES, resolveProfileId } from "./profiles";
 import { columnChart, lineChart } from "./charts";
 import { dayLabel, exerciseName, findExercise, milestoneCatalog, programFor } from "./programs";
@@ -62,6 +63,8 @@ import {
   addDays,
   cardioMinutes,
   deloadTarget,
+  missedSessions,
+  nextPlanned,
   planOverview,
   planWeek,
   plannedFor,
@@ -74,8 +77,9 @@ import {
   elapsedSeconds,
   formatClock,
   remainingSeconds,
-  requestWakeLock,
-  vibrateDone,
+  restAlert,
+  restNeedsScreen,
+  ScreenLock,
   type RestTimerState,
 } from "./timer";
 import {
@@ -115,8 +119,12 @@ let drafts: Record<string, DraftSet> = {};
 // Draft keys the user edited by hand; logging a set carries its weight only into untouched later sets.
 let touchedDrafts = new Set<string>();
 let rest: RestTimerState | null = null;
-let wakeLock: WakeLockSentinel | null = null;
-let lastTimerZero = false;
+const screenLock = new ScreenLock();
+// The rest (by start time) that has already alerted. Kept for the browser session, so an iOS reload doesn't alert twice.
+const ALERTED_KEY = "workout-tracker:rest-alerted";
+let alertedRest = readAlertedRest();
+// The date the current screen was drawn for, to redraw after midnight.
+let renderedDate = "";
 let timerHandle = 0;
 const now = new Date();
 let calendarYear = now.getFullYear();
@@ -190,6 +198,36 @@ function sessionElapsed(): number {
   return elapsedSeconds(Date.parse(activeWorkout.startedAt));
 }
 
+function readAlertedRest(): number {
+  try {
+    return Number(sessionStorage.getItem(ALERTED_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function setAlertedRest(startedAt: number): void {
+  alertedRest = startedAt;
+  try {
+    sessionStorage.setItem(ALERTED_KEY, String(startedAt));
+  } catch {
+    /* private mode */
+  }
+}
+
+// Holds the screen on during rest and lets it sleep otherwise.
+function syncScreenLock(): void {
+  if (activeWorkout && restNeedsScreen(rest)) void screenLock.hold();
+  else void screenLock.release();
+}
+
+// Runs every second and whenever the app comes back to the screen.
+function tick(): void {
+  if (document.visibilityState !== "visible") return;
+  if ((view === "today" || view === "calendar") && renderedDate !== todayDate()) render();
+  else updateClocks();
+}
+
 function updateClocks(): void {
   const sessionEl = root.querySelector("[data-session-clock]");
   if (sessionEl && activeWorkout) {
@@ -197,9 +235,10 @@ function updateClocks(): void {
   }
   if (!rest) return;
   const left = remainingSeconds(rest);
-  if (left <= 0 && !lastTimerZero) {
-    lastTimerZero = true;
-    vibrateDone();
+  const alert = document.visibilityState === "visible" ? restAlert(left, alertedRest === rest.startedAt) : "none";
+  if (alert !== "none") {
+    setAlertedRest(rest.startedAt);
+    alertRestOver(alert);
   }
   const restEl = root.querySelector("[data-rest-clock]");
   if (restEl) {
@@ -233,6 +272,7 @@ async function refresh(): Promise<void> {
   } else {
     rest = null;
   }
+  syncScreenLock();
   seedDrafts();
 }
 
@@ -266,20 +306,17 @@ async function persistRest(): Promise<void> {
 
 async function startRest(prescribed: number): Promise<void> {
   rest = { startedAt: Date.now(), prescribed };
-  lastTimerZero = false;
+  hideRestFlash();
+  syncScreenLock();
   await persistRest();
-  wakeLock = await requestWakeLock();
   render();
 }
 
 async function clearRest(): Promise<void> {
   rest = null;
-  lastTimerZero = false;
+  hideRestFlash();
+  syncScreenLock();
   await persistRest();
-  if (wakeLock) {
-    await wakeLock.release().catch(() => undefined);
-    wakeLock = null;
-  }
 }
 
 function restForNextSet(): number | undefined {
@@ -696,6 +733,24 @@ async function toggleStretch(dateKey: string, index: number): Promise<void> {
   render();
 }
 
+function renderMissed(today: string): string {
+  const missed = missedSessions(currentProgram(), today, workouts);
+  if (!missed.length) return "";
+  return `
+    <div class="today-plan missed-list">
+      <span class="label">Missed This Week</span>
+      ${missed
+        .map(
+          ({ date, day }) => `
+        <div class="missed-row">
+          <span><strong>${day.name}</strong> <span class="muted">${shortWeekday(date)}</span></span>
+          <button class="small" data-start="${day.id}" aria-label="Start missed ${day.name}">Start</button>
+        </div>`,
+        )
+        .join("")}
+    </div>`;
+}
+
 function renderPlanList(today: string): string {
   return `
     <div class="plan-list">
@@ -738,6 +793,7 @@ function renderPlanCard(dateKey: string, withToday: boolean): string {
   }
   const planned = plannedFor(currentProgram(), today);
   const isRest = planned?.kind === "rest";
+  const doneToday = planned?.kind === "lift" && workoutsOn(today).some((workout) => workout.dayId === planned.day.id);
   return `
     <section class="card plan-card ${info.phase}">
       <button class="plan-head" data-action="plan-toggle" aria-expanded="${planOpen}">
@@ -753,8 +809,9 @@ function renderPlanCard(dateKey: string, withToday: boolean): string {
         withToday
           ? `<div class="today-plan">
               <span class="label">Today</span>
-              <strong>${plannedLabel(today) || "Open day"}</strong>
+              <strong>${plannedLabel(today) || "Open day"}${doneToday ? " · Done" : ""}</strong>
             </div>
+            ${renderMissed(today)}
             ${renderStepsLine(today)}
             ${isRest ? renderStretchList(today) : ""}`
           : ""
@@ -825,14 +882,17 @@ async function refreshSteps(force = false): Promise<void> {
 }
 
 function renderToday(): string {
-  const suggested = suggestedDayId(days(), lastFinishedDayId());
+  const today = todayDate();
+  // Programs without weekdays (Wendy's) have no calendar to follow, so they keep the rotation.
+  const next = nextPlanned(currentProgram(), today, workouts);
+  const suggested = next?.day.id ?? suggestedDayId(days(), lastFinishedDayId());
+  const nextLabel = next ? `Next · ${next.date === today ? "Today" : shortWeekday(next.date)}` : "Next";
   const activeDay = activeWorkout ? dayById(activeWorkout.dayId) : null;
   const week = weekDates();
   const weekStart = formatDateKey(week[0]);
   const weekEnd = formatDateKey(week[6]);
   const trained = uniqueFinishedDates(workouts, weekStart, weekEnd);
   const trainedSet = new Set(trained);
-  const today = todayDate();
   const dayWord = trained.length === 1 ? "Day" : "Days";
   return `
     ${renderPlanCard(today, true)}
@@ -886,7 +946,7 @@ function renderToday(): string {
               ${day.name}
               <small>${day.focus}</small>
             </span>
-            ${day.id === suggested ? `<span class="pill">Next</span>` : ""}
+            ${day.id === suggested ? `<span class="pill">${nextLabel}</span>` : ""}
           </button>`,
           )
           .join("")}
@@ -898,6 +958,10 @@ function renderToday(): string {
 
 function currentStreak(): Streak {
   return dayStreak(workouts, days().length, todayDate());
+}
+
+function shortWeekday(dateKey: string): string {
+  return parseDateKey(dateKey).toLocaleDateString([], { weekday: "short" });
 }
 
 function weekdayLabel(dateKey: string): string {
@@ -1723,6 +1787,7 @@ function render(): void {
     backup: "Sync & Backup",
   };
   hideChartTip();
+  renderedDate = todayDate();
   rememberView();
   root.innerHTML = `
     <header class="topbar">
@@ -1772,6 +1837,12 @@ function bind(): void {
     if (field instanceof HTMLTextAreaElement && field.dataset.selectAll != null) {
       window.setTimeout(() => field.setSelectionRange(0, field.value.length), 0);
     }
+  });
+  // Any tap mid-workout readies the chime and retakes the screen lock if iOS refused or dropped it.
+  root.addEventListener("click", () => {
+    if (!activeWorkout) return;
+    unlockSound();
+    syncScreenLock();
   });
   root.addEventListener("click", async (event) => {
     const target = (event.target as HTMLElement).closest("button");
@@ -1972,6 +2043,12 @@ function bind(): void {
 
     if (target.dataset.action === "rest-plus" && rest) {
       rest.prescribed += 15;
+      // More time after the alert means a new alert when that runs out.
+      if (remainingSeconds(rest) > 0) {
+        setAlertedRest(0);
+        hideRestFlash();
+      }
+      syncScreenLock();
       await persistRest();
       render();
       return;
@@ -2144,7 +2221,7 @@ async function onHashChange(): Promise<void> {
   syncMessage = "";
   planOpen = false;
   rest = null;
-  lastTimerZero = false;
+  hideRestFlash();
   await refresh();
   if (settings.activeWorkoutId) view = "workout";
   render();
@@ -2190,13 +2267,16 @@ export async function startApp(): Promise<void> {
   });
   window.clearInterval(timerHandle);
   timerHandle = window.setInterval(() => {
-    if (view === "workout") updateClocks();
+    tick();
   }, 1000);
   window.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && view === "workout") updateClocks();
-    if (document.visibilityState === "visible") void refreshSteps();
+    if (document.visibilityState !== "visible") return;
+    syncScreenLock();
+    tick();
+    void refreshSteps();
   });
   window.addEventListener("pageshow", () => {
-    if (view === "workout") updateClocks();
+    syncScreenLock();
+    tick();
   });
 }
